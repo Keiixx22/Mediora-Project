@@ -9,14 +9,25 @@ class User extends Authenticatable
 {
     use Notifiable;
 
-    // "role" is deliberately not fillable.
-    protected $fillable = ['name', 'email', 'phone', 'dob', 'gender', 'password'];
+    // "role" is deliberately not fillable: registration always creates a patient.
+    protected $fillable = [
+        'name',
+        'birth_date',
+        'gender',
+        'address',
+        'phone',
+        'email',
+        'password',
+    ];
 
     protected $hidden = ['password', 'remember_token'];
 
     protected function casts(): array
     {
-        return ['password' => 'hashed', 'dob' => 'date'];
+        return [
+            'birth_date' => 'date',
+            'password' => 'hashed',
+        ];
     }
 
     public function doctor()

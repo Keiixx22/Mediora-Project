@@ -8,19 +8,6 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('users', function (Blueprint $t) {
-            $t->id();
-            $t->string('name');
-            $t->string('email')->unique();
-            $t->string('phone', 30)->nullable();
-            $t->date('dob')->nullable();
-            $t->string('gender', 10)->nullable();
-            $t->string('role', 10)->default('patient');
-            $t->string('password');
-            $t->rememberToken();
-            $t->timestamps();
-        });
-
         Schema::create('departments', function (Blueprint $t) {
             $t->id();
             $t->string('name')->unique();
@@ -94,7 +81,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        foreach (['failed_jobs', 'jobs', 'audit_logs', 'appointments', 'doctor_leaves', 'doctors', 'departments', 'users'] as $table) {
+        foreach (['failed_jobs', 'jobs', 'audit_logs', 'appointments', 'doctor_leaves', 'doctors', 'departments'] as $table) {
             Schema::dropIfExists($table);
         }
     }

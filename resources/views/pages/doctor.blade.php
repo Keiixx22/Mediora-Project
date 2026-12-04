@@ -8,7 +8,7 @@
     @forelse ($today as $a)
         <tr>
             <td class="font-mono">{{ $a->code() }}</td>
-            <td>{{ $a->patient->name }}@if ($a->patient->dob), {{ $a->patient->dob->age }} y, {{ $a->patient->gender }}@endif</td>
+            <td>{{ $a->patient->name }}@if ($a->patient->birth_date), {{ $a->patient->birth_date->age }} y, {{ $a->patient->gender }}@endif</td>
             <td>{{ $a->label() }}</td>
             <td class="flex flex-wrap gap-2">
                 @foreach (['completed' => 'Done', 'no_show' => 'No-show'] as $status => $text)

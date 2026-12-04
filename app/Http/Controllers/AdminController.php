@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Department;
 use App\Models\Doctor;
 use App\Models\User;
+use App\Support\Phone;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -102,10 +103,13 @@ class AdminController
     public function savePatient(Request $request, User $user)
     {
         abort_unless($user->role === 'patient', 404);
+        if ($request->filled('phone')) {
+            $request->merge(['phone' => Phone::normalize($request->input('phone'))]);
+        }
         $user->update($request->validate([
             'name' => 'required|string|max:100',
             'email' => ['required', 'email', Rule::unique('users')->ignore($user)],
-            'phone' => 'nullable|string|max:30',
+            'phone' => ['nullable', 'regex:/^62[0-9]{8,13}$/', Rule::unique('users', 'phone')->ignore($user)],
         ]));
         AuditLog::record("Updated patient #{$user->id}");
 

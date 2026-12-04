@@ -9,12 +9,12 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PatientController::class, 'landing'])->name('landing');
 
-Route::middleware('guest')->group(function () {
-    Route::view('/login', 'auth.login')->name('login');
-    Route::view('/register', 'auth.register')->name('register');
-    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:6,1');
-    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:6,1');
-});
+// Authentication: login / register happen in the modal on the landing page.
+Route::redirect('/login', '/?login=1')->name('login');
+Route::post('/login', [AuthController::class, 'login'])
+    ->middleware(['guest', 'throttle:30,1'])->name('login.submit');
+Route::post('/register', [AuthController::class, 'register'])
+    ->middleware(['guest', 'throttle:10,1'])->name('register.submit');
 
 Route::middleware('auth')->group(function () {
     Route::get('/home', fn () => redirect()->route(auth()->user()->homeRoute()));

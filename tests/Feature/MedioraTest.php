@@ -29,8 +29,6 @@ class MedioraTest extends TestCase
     public function test_pages_load_for_each_role(): void
     {
         $this->get('/')->assertOk();
-        $this->get('/login')->assertOk();
-        $this->get('/register')->assertOk();
         foreach (['patient' => ['/my-queue', '/book/1'], 'arya' => ['/doctor'], 'staff' => ['/desk'], 'admin' => ['/desk', '/admin']] as $who => $urls) {
             foreach ($urls as $url) {
                 $this->actingAs($this->user($who))->get($url)->assertOk();
@@ -40,7 +38,7 @@ class MedioraTest extends TestCase
 
     public function test_roles_are_enforced(): void
     {
-        $this->get('/desk')->assertRedirect('/login');
+        $this->get('/desk')->assertRedirect('/?login=1');
         $this->actingAs($this->user('patient'))->get('/admin')->assertForbidden();
         $this->actingAs($this->user('staff'))->get('/admin')->assertForbidden();
     }

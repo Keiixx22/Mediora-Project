@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Models\Department;
 use App\Models\Doctor;
 use App\Models\User;
+use App\Support\Phone;
 use App\Services\QueueService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -42,12 +43,15 @@ class DeskController
 
     public function walkIn(Request $request, QueueService $queue)
     {
+        if ($request->filled('phone')) {
+            $request->merge(['phone' => Phone::normalize($request->input('phone'))]);
+        }
         $data = $request->validate([
             'doctor_id' => 'required|exists:doctors,id',
             'patient_id' => 'nullable|exists:users,id',
             'name' => 'required_without:patient_id|nullable|string|max:100',
             'email' => 'required_without:patient_id|nullable|email|unique:users',
-            'phone' => 'nullable|string|max:30',
+            'phone' => ['nullable', 'regex:/^62[0-9]{8,13}$/', 'unique:users,phone'],
             'date' => 'required|date|after_or_equal:today',
             'override_reason' => 'nullable|string|max:200',
         ]);

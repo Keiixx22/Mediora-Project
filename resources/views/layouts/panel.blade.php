@@ -31,7 +31,7 @@
             @if (auth()->user()->role === 'admin') <a href="{{ route('admin') }}">Manage</a> @endif
             <form method="post" action="{{ route('logout') }}">@csrf <button class="btn-alt">Log out</button></form>
         @else
-            <a href="{{ route('login') }}">Log in</a> <a href="{{ route('register') }}">Register</a>
+            <a href="{{ route('landing', ['login' => 1]) }}">Log in / Register</a>
         @endauth
     </nav>
 </header>
