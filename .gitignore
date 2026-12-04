@@ -24,3 +24,5 @@
 .phpunit.result.cache
 Thumbs.db
 .DS_Store
+/database/*.sqlite
+/database/*.sqlite-journal
