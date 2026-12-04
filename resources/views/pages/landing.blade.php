@@ -25,6 +25,7 @@
           <span data-design-text-token="label-sm">My Queue</span>
         </a>
         @auth
+        <a href="{{ url('/home') }}" class="hidden sm:inline px-2 font-label text-label-sm text-light-primary hover:underline whitespace-nowrap"><span data-design-text-token="label-sm">Dashboard</span></a>
         <span class="hidden sm:inline px-2 font-label text-label-sm text-light-on-surface-variant whitespace-nowrap max-w-[10rem] truncate" title="{{ auth()->user()->name }}">
           <span data-design-text-token="label-sm">{{ auth()->user()->name }}</span>
         </span>
@@ -63,7 +64,7 @@
         <!-- Subtle Floating Live-Queue Preview Badge -->
         <div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-obsidian/70 backdrop-blur-md border border-obsidian-text/25 text-obsidian-text">
           <span class="w-2 h-2 rounded-full bg-soft-mint animate-mint-pulse" aria-hidden="true"></span>
-          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">Now Serving: <strong id="hero-now-serving" class="font-medium text-soft-mint">A-004</strong> • Live</span>
+          <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">Now Serving: <strong id="hero-now-serving" class="font-medium text-soft-mint">A-004</strong> • Demo</span>
         </div>
 
         <h1 data-design-text-token="display-xl" class="font-display text-display-xl-mobile md:text-display-xl text-obsidian-text text-balance">
@@ -202,195 +203,28 @@
           <button type="button" data-dept="All" data-component-id="chip-filter-active" data-component-type="chip" data-component-variant="filter" aria-pressed="true" class="dept-filter-btn px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change">
             <span data-design-text-token="label-lg">All</span>
           </button>
-          <button type="button" data-dept="Cardiology" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" aria-pressed="false" class="dept-filter-btn px-4 py-2 rounded-full bg-crisp-white border border-light-outline-variant text-light-on-surface-variant font-label text-label-lg hover:border-light-primary hover:text-light-primary transition-colors duration-state-change">
-            <span data-design-text-token="label-lg">Cardiology</span>
+          @foreach ($departments as $dep)
+          <button type="button" data-dept="{{ $dep->name }}" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" aria-pressed="false" class="dept-filter-btn px-4 py-2 rounded-full bg-crisp-white border border-light-outline-variant text-light-on-surface-variant font-label text-label-lg hover:border-light-primary hover:text-light-primary transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">{{ $dep->name }}</span>
           </button>
-          <button type="button" data-dept="Pediatrics" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" aria-pressed="false" class="dept-filter-btn px-4 py-2 rounded-full bg-crisp-white border border-light-outline-variant text-light-on-surface-variant font-label text-label-lg hover:border-light-primary hover:text-light-primary transition-colors duration-state-change">
-            <span data-design-text-token="label-lg">Pediatrics</span>
-          </button>
-          <button type="button" data-dept="Dermatology" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" aria-pressed="false" class="dept-filter-btn px-4 py-2 rounded-full bg-crisp-white border border-light-outline-variant text-light-on-surface-variant font-label text-label-lg hover:border-light-primary hover:text-light-primary transition-colors duration-state-change">
-            <span data-design-text-token="label-lg">Dermatology</span>
-          </button>
-          <button type="button" data-dept="General" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" aria-pressed="false" class="dept-filter-btn px-4 py-2 rounded-full bg-crisp-white border border-light-outline-variant text-light-on-surface-variant font-label text-label-lg hover:border-light-primary hover:text-light-primary transition-colors duration-state-change">
-            <span data-design-text-token="label-lg">General</span>
-          </button>
+          @endforeach
         </div>
 
         <!-- 3-Column Bento Grid of Doctor Cards -->
         <div id="doctor-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
-          <!-- Doctor 1 -->
-          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-doctor-name="Dr. Nadia Kusuma, Sp.JP" data-doctor-dept="Cardiology" data-doctor-days="Mon / Wed / Fri" data-doctor-fee="Rp 250.000" class="doctor-card h-full p-6 rounded-xl bg-crisp-white border border-light-outline-variant shadow-sm flex flex-col justify-between gap-5 transition-shadow duration-state-change hover:shadow-md">
-            <div class="flex flex-col gap-4">
-              <header class="flex items-center gap-4">
-                <img src="https://lh3.googleusercontent.com/aida/ALJJyrCPFBwkMu4sTvRHB9PYgxbKHuSYM_lsqVLXDh7fuvrYMZjgrd91nVRNcbIpmgl98lP46LUCiKxOmAjINRn5cLS8hsHZMNx43HHK5WkdrGmcK_D_LliMky5aXh54On9iy_DtDHnEhEvCtRl9UQX1MIqbVJpb_HkhxbVB2xigAg_XpiS9ySJwHsPc_BX4ieR5Q-tJWgZfo_GehsvyFsOyokURqPSsY6j0CbkFCjQDI3i-r0mFqr_h" alt="Dr. Nadia Kusuma, Sp.JP" class="w-16 h-16 rounded-full object-cover shrink-0 border border-light-outline-variant">
-                <div class="flex flex-col gap-1">
-                  <span data-design-text-token="label-sm" class="inline-block w-fit px-2.5 py-0.5 rounded-full bg-teal-tint text-teal-ink font-label text-label-sm">Cardiology</span>
-                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Dr. Nadia Kusuma, Sp.JP</h3>
-                </div>
-              </header>
-              <div class="flex items-center gap-2 text-light-on-surface-variant">
-                <span class="material-symbols-outlined text-body-md" aria-hidden="true">calendar_today</span>
-                <span data-design-text-token="body-md" class="font-body text-body-md">Mon / Wed / Fri • 09:00–14:00</span>
-              </div>
+          @foreach ($doctors as $d)
+          <article data-doctor-name="{{ $d->user->name }}" data-doctor-dept="{{ $d->department->name }}" data-doctor-days="{{ $d->dayNames() }}" class="doctor-card h-full p-6 rounded-xl bg-crisp-white border border-light-outline-variant shadow-sm flex flex-col justify-between gap-5 hover:shadow-md">
+            <div class="flex flex-col gap-3">
+              <span class="w-fit px-2.5 py-0.5 rounded-full bg-teal-tint text-teal-ink font-label text-label-sm">{{ $d->department->name }}</span>
+              <h3 class="font-title text-title-md">{{ $d->user->name }}</h3>
+              <p class="text-body-md text-light-on-surface-variant">{{ $d->dayNames() }}, {{ $d->shift_start }} to {{ $d->shift_end }}</p>
             </div>
-
             <div class="flex flex-col gap-4">
-              <div class="flex items-center justify-between pt-3 border-t border-light-outline-variant">
-                <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface tabular-nums">Rp 250.000</span>
-                <span data-design-text-token="label-sm" class="px-3 py-1 rounded-full bg-teal-tint text-teal-ink font-label text-label-sm">Tomorrow • 2 slots left</span>
-              </div>
-              <footer>
-                <button type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="book-doctor-btn w-full py-2.5 px-4 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-teal-ink transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
-                  <span data-design-text-token="label-lg">Book Now</span>
-                </button>
-              </footer>
+              <p class="pt-3 border-t border-light-outline-variant text-label-lg">Rp {{ number_format($d->fee, 0, ',', '.') }}</p>
+              <a href="{{ route('book', $d) }}" class="w-full text-center py-2.5 px-4 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-teal-ink">Book Now</a>
             </div>
           </article>
-
-          <!-- Doctor 2 -->
-          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-doctor-name="Dr. Hendrik Wijaya, Sp.A" data-doctor-dept="Pediatrics" data-doctor-days="Tue / Thu / Sat" data-doctor-fee="Rp 185.000" class="doctor-card h-full p-6 rounded-xl bg-crisp-white border border-light-outline-variant shadow-sm flex flex-col justify-between gap-5 transition-shadow duration-state-change hover:shadow-md">
-            <div class="flex flex-col gap-4">
-              <header class="flex items-center gap-4">
-                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBYZq4tJC-XQ2SALZKkxSknyB23Fi1ohmpIVOluRYG671zfgpGE4SQsS0wK_vp-0vt2PmgI_nxgLYBEH-kry0pwcNxBDI8eJ4mNgr20jRXGKvOOLm0JFGCE9o3UJEaAuUOyGyBsx_jQPds3HJzs02mZvkAB-qkJ-XYAlNDbAWM3X1cIxmYEtbN7gr2f0eBU-neX2bsVz9lf5LoefR1JKEjBaJVhT8WzuLYjyed98Qj5s7NH2_DvQFjA" alt="Dr. Hendrik Wijaya, Sp.A" class="w-16 h-16 rounded-full object-cover shrink-0 border border-light-outline-variant">
-                <div class="flex flex-col gap-1">
-                  <span data-design-text-token="label-sm" class="inline-block w-fit px-2.5 py-0.5 rounded-full bg-teal-tint text-teal-ink font-label text-label-sm">Pediatrics</span>
-                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Dr. Hendrik Wijaya, Sp.A</h3>
-                </div>
-              </header>
-              <div class="flex items-center gap-2 text-light-on-surface-variant">
-                <span class="material-symbols-outlined text-body-md" aria-hidden="true">calendar_today</span>
-                <span data-design-text-token="body-md" class="font-body text-body-md">Tue / Thu / Sat • 08:30–13:00</span>
-              </div>
-            </div>
-
-            <div class="flex flex-col gap-4">
-              <div class="flex items-center justify-between pt-3 border-t border-light-outline-variant">
-                <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface tabular-nums">Rp 185.000</span>
-                <span data-design-text-token="label-sm" class="px-3 py-1 rounded-full bg-teal-tint text-teal-ink font-label text-label-sm">Today • 1 slot left</span>
-              </div>
-              <footer>
-                <button type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="book-doctor-btn w-full py-2.5 px-4 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-teal-ink transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
-                  <span data-design-text-token="label-lg">Book Now</span>
-                </button>
-              </footer>
-            </div>
-          </article>
-
-          <!-- Doctor 3 -->
-          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-doctor-name="Dr. Clarissa Tan, Sp.KK" data-doctor-dept="Dermatology" data-doctor-days="Mon / Thu / Fri" data-doctor-fee="Rp 220.000" class="doctor-card h-full p-6 rounded-xl bg-crisp-white border border-light-outline-variant shadow-sm flex flex-col justify-between gap-5 transition-shadow duration-state-change hover:shadow-md">
-            <div class="flex flex-col gap-4">
-              <header class="flex items-center gap-4">
-                <img src="https://lh3.googleusercontent.com/aida/ALJJyrCU1_k5mua5u9tZV4YX6lRkFowSPzTs6YtWrQJ2geLaBguVQ8JeJty5CbMufSkgw83P4wC9G-TzRAoRaCUMJOCJV3MNCQXNfvdtLj2h0ziB1jzEFNC6X8G_VXIR4V30gc3ap-5Lvf856B-1Jb7K0Cwbx0A4eovbBXLIju5Bo-IAoaF5qTar7pfNMa4ECU_BVKKDi5pc-qmaT9K0WiN0CwSZSpybztaAUIwzwafu8rZ46GBTeKSns55FYmE" alt="Dr. Clarissa Tan, Sp.KK" class="w-16 h-16 rounded-full object-cover shrink-0 border border-light-outline-variant">
-                <div class="flex flex-col gap-1">
-                  <span data-design-text-token="label-sm" class="inline-block w-fit px-2.5 py-0.5 rounded-full bg-teal-tint text-teal-ink font-label text-label-sm">Dermatology</span>
-                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Dr. Clarissa Tan, Sp.KK</h3>
-                </div>
-              </header>
-              <div class="flex items-center gap-2 text-light-on-surface-variant">
-                <span class="material-symbols-outlined text-body-md" aria-hidden="true">calendar_today</span>
-                <span data-design-text-token="body-md" class="font-body text-body-md">Mon / Thu / Fri • 10:00–16:00</span>
-              </div>
-            </div>
-
-            <div class="flex flex-col gap-4">
-              <div class="flex items-center justify-between pt-3 border-t border-light-outline-variant">
-                <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface tabular-nums">Rp 220.000</span>
-                <span data-design-text-token="label-sm" class="px-3 py-1 rounded-full bg-teal-tint text-teal-ink font-label text-label-sm">Tomorrow • 4 slots left</span>
-              </div>
-              <footer>
-                <button type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="book-doctor-btn w-full py-2.5 px-4 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-teal-ink transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
-                  <span data-design-text-token="label-lg">Book Now</span>
-                </button>
-              </footer>
-            </div>
-          </article>
-
-          <!-- Doctor 4 -->
-          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-doctor-name="Dr. Arya Pratama" data-doctor-dept="General" data-doctor-days="Mon – Fri" data-doctor-fee="Rp 150.000" class="doctor-card h-full p-6 rounded-xl bg-crisp-white border border-light-outline-variant shadow-sm flex flex-col justify-between gap-5 transition-shadow duration-state-change hover:shadow-md">
-            <div class="flex flex-col gap-4">
-              <header class="flex items-center gap-4">
-                <img src="https://lh3.googleusercontent.com/aida/ALJJyrArGCs4SnIog7u9ri2IRPO68AMTwO_qRA8Du6rvKjenfCCAfPqG0nCHucXOG69jiZkcOcUi_LbqdFNdlQrenBRbXBUFg92L0PGLuZiKPC35_o4llgrNw25iVAVZvHVIRmfSTYpsd0lXkhXsTjdwamAZklqPTD5Lrwm4A19_UBn09K1WCC3U1LNBPp8a8NWYMWBFmWPzk153YXbO7NVZLnILcodpeU9jV9V5FVnq9jn3ClvDS3M-" alt="Dr. Arya Pratama" class="w-16 h-16 rounded-full object-cover shrink-0 border border-light-outline-variant">
-                <div class="flex flex-col gap-1">
-                  <span data-design-text-token="label-sm" class="inline-block w-fit px-2.5 py-0.5 rounded-full bg-teal-tint text-teal-ink font-label text-label-sm">General</span>
-                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Dr. Arya Pratama</h3>
-                </div>
-              </header>
-              <div class="flex items-center gap-2 text-light-on-surface-variant">
-                <span class="material-symbols-outlined text-body-md" aria-hidden="true">calendar_today</span>
-                <span data-design-text-token="body-md" class="font-body text-body-md">Mon – Fri • 08:00–17:00</span>
-              </div>
-            </div>
-
-            <div class="flex flex-col gap-4">
-              <div class="flex items-center justify-between pt-3 border-t border-light-outline-variant">
-                <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface tabular-nums">Rp 150.000</span>
-                <span data-design-text-token="label-sm" class="px-3 py-1 rounded-full bg-teal-tint text-teal-ink font-label text-label-sm">Today • 5 slots left</span>
-              </div>
-              <footer>
-                <button type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="book-doctor-btn w-full py-2.5 px-4 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-teal-ink transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
-                  <span data-design-text-token="label-lg">Book Now</span>
-                </button>
-              </footer>
-            </div>
-          </article>
-
-          <!-- Doctor 5 -->
-          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-doctor-name="Dr. Siti Rahmawati, Sp.JP" data-doctor-dept="Cardiology" data-doctor-days="Tue / Thu" data-doctor-fee="Rp 265.000" class="doctor-card h-full p-6 rounded-xl bg-crisp-white border border-light-outline-variant shadow-sm flex flex-col justify-between gap-5 transition-shadow duration-state-change hover:shadow-md">
-            <div class="flex flex-col gap-4">
-              <header class="flex items-center gap-4">
-                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBfJBJ8XngwL0RlQ8Z0aHdCSejkGAYAxG1yVbktGr77DGAMrQTeJnbZxHVylYXBA4ODibg9Mh0rIITabhXafwGpYrP8uhLgt6hCx5SUjKJX6VzuBOFNUQPPu-xE5jP9Pdpu7L7DIgY5TcPvJG3Sln0GE1a34VarVuecb_sMzwE03WwORHScHPd8GDGRDrVclGIN85IJu3d3foPRdeXmnGxtWf3yCKcMdIdB4WgUqZZzmN92iUQ" alt="Dr. Siti Rahmawati, Sp.JP" class="w-16 h-16 rounded-full object-cover shrink-0 border border-light-outline-variant">
-                <div class="flex flex-col gap-1">
-                  <span data-design-text-token="label-sm" class="inline-block w-fit px-2.5 py-0.5 rounded-full bg-teal-tint text-teal-ink font-label text-label-sm">Cardiology</span>
-                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Dr. Siti Rahmawati, Sp.JP</h3>
-                </div>
-              </header>
-              <div class="flex items-center gap-2 text-light-on-surface-variant">
-                <span class="material-symbols-outlined text-body-md" aria-hidden="true">calendar_today</span>
-                <span data-design-text-token="body-md" class="font-body text-body-md">Tue / Thu • 13:00–18:00</span>
-              </div>
-            </div>
-
-            <div class="flex flex-col gap-4">
-              <div class="flex items-center justify-between pt-3 border-t border-light-outline-variant">
-                <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface tabular-nums">Rp 265.000</span>
-                <span data-design-text-token="label-sm" class="px-3 py-1 rounded-full bg-teal-tint text-teal-ink font-label text-label-sm">Thu • 3 slots left</span>
-              </div>
-              <footer>
-                <button type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="book-doctor-btn w-full py-2.5 px-4 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-teal-ink transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
-                  <span data-design-text-token="label-lg">Book Now</span>
-                </button>
-              </footer>
-            </div>
-          </article>
-
-          <!-- Doctor 6 -->
-          <article data-component-id="card-action" data-component-type="card" data-component-variant="action" data-doctor-name="Dr. Reza Gunawan, Sp.A" data-doctor-dept="Pediatrics" data-doctor-days="Mon / Wed / Sat" data-doctor-fee="Rp 190.000" class="doctor-card h-full p-6 rounded-xl bg-crisp-white border border-light-outline-variant shadow-sm flex flex-col justify-between gap-5 transition-shadow duration-state-change hover:shadow-md">
-            <div class="flex flex-col gap-4">
-              <header class="flex items-center gap-4">
-                <img src="https://lh3.googleusercontent.com/aida/ALJJyrDb7zcX3PAxaJSvLBtUhSiaXpae49u_12O0INUmhvM07A_OdPzujG3V6Jk8MFkLHwFSmH0X3VCcAc2vKGG4Dp6Jx5DtMgdmeyT1J9r8SNNjVq6i6wlP21uWTHes76MSJKV87zAkGAKDOV215OAp9xlnkyLlcVwtnqB0MyGmazIAMxLuZcV1jQemMNHrA8m2MKL1jMBjsz9M74ssqxe5uDFIs5JknJ_RAjestvpyjNF7tqEP-I0r" alt="Dr. Reza Gunawan, Sp.A" class="w-16 h-16 rounded-full object-cover shrink-0 border border-light-outline-variant">
-                <div class="flex flex-col gap-1">
-                  <span data-design-text-token="label-sm" class="inline-block w-fit px-2.5 py-0.5 rounded-full bg-teal-tint text-teal-ink font-label text-label-sm">Pediatrics</span>
-                  <h3 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface">Dr. Reza Gunawan, Sp.A</h3>
-                </div>
-              </header>
-              <div class="flex items-center gap-2 text-light-on-surface-variant">
-                <span class="material-symbols-outlined text-body-md" aria-hidden="true">calendar_today</span>
-                <span data-design-text-token="body-md" class="font-body text-body-md">Mon / Wed / Sat • 09:00–14:30</span>
-              </div>
-            </div>
-
-            <div class="flex flex-col gap-4">
-              <div class="flex items-center justify-between pt-3 border-t border-light-outline-variant">
-                <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface tabular-nums">Rp 190.000</span>
-                <span data-design-text-token="label-sm" class="px-3 py-1 rounded-full bg-teal-tint text-teal-ink font-label text-label-sm">Tomorrow • 2 slots left</span>
-              </div>
-              <footer>
-                <button type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="book-doctor-btn w-full py-2.5 px-4 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-teal-ink transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
-                  <span data-design-text-token="label-lg">Book Now</span>
-                </button>
-              </footer>
-            </div>
-          </article>
+          @endforeach
         </div>
 
         <!-- Empty State for Search/Filter -->
@@ -457,41 +291,7 @@
   </main>
 
   <!-- Instant Booking Modal -->
-  <div id="booking-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-obsidian/60 backdrop-blur-sm p-4" role="dialog" aria-modal="true" aria-labelledby="booking-modal-title">
-    <div class="w-full max-w-md rounded-xl bg-crisp-white border border-light-outline-variant p-6 md:p-8 shadow-xl flex flex-col gap-6">
-      <div class="flex items-start justify-between gap-4">
-        <div>
-          <span data-design-text-token="label-sm" class="font-label text-label-sm text-medical-teal uppercase tracking-wider">Instant Queue Reservation</span>
-          <h3 id="booking-modal-title" data-design-text-token="headline-md" class="font-body text-headline-md text-light-on-surface mt-1">Dr. Nadia Kusuma, Sp.JP</h3>
-          <p id="booking-modal-meta" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Cardiology • Rp 250.000</p>
-        </div>
-        <button type="button" id="close-booking-modal" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" aria-label="Close booking dialog" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-snow-white border border-light-outline-variant text-light-on-surface hover:bg-teal-tint transition-colors duration-state-change">
-          <span class="material-symbols-outlined text-title-md" aria-hidden="true">close</span>
-        </button>
-      </div>
-
-      <form id="booking-form" class="flex flex-col gap-4">
-        <div class="flex flex-col gap-1.5">
-          <label for="patient-name" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">Patient Full Name</label>
-          <input id="patient-name" type="text" required placeholder="e.g. Rina Permata" class="rounded-DEFAULT border-light-outline-variant text-body-md focus:border-light-primary focus:ring-light-primary">
-        </div>
-        <div class="flex flex-col gap-1.5">
-          <label for="patient-whatsapp" data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface">WhatsApp Number (for 5-ahead alerts)</label>
-          <input id="patient-whatsapp" type="tel" required placeholder="+62 812 3456 7890" class="rounded-DEFAULT border-light-outline-variant text-body-md focus:border-light-primary focus:ring-light-primary">
-        </div>
-        <button type="submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full py-3 px-5 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-teal-ink transition-colors duration-state-change mt-2">
-          <span data-design-text-token="label-lg">Confirm &amp; Get Queue Ticket</span>
-        </button>
-      </form>
-
-      <div id="booking-confirmation" class="hidden flex-col items-center text-center gap-3 py-4 px-4 rounded-lg bg-teal-tint">
-        <span class="material-symbols-outlined text-headline-lg text-light-primary" aria-hidden="true">verified</span>
-        <p data-design-text-token="label-sm" class="font-label text-label-sm text-teal-ink uppercase">Ticket Reserved</p>
-        <p id="confirmed-ticket-code" data-design-text-token="mono-lg" class="font-mono text-mono-lg text-light-primary tabular-nums">A-008</p>
-        <p data-design-text-token="body-md" class="font-body text-body-md text-teal-ink">We will send a WhatsApp alert when 5 patients remain ahead of you.</p>
-      </div>
-    </div>
-  </div>
+  
 
   @guest
   <!-- Login / Register Modal -->

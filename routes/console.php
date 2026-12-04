@@ -5,8 +5,8 @@ use Illuminate\Support\Facades\Artisan;
 
 // php artisan user:role someone@example.com admin
 Artisan::command('user:role {email} {role : patient|doctor|admin}', function (string $email, string $role) {
-    if (! in_array($role, ['patient', 'doctor', 'admin'], true)) {
-        $this->error('Role must be patient, doctor or admin.');
+    if (! in_array($role, ['patient', 'doctor', 'staff', 'admin'], true)) {
+        $this->error('Role must be patient, doctor, staff or admin.');
         return 1;
     }
 

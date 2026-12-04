@@ -11,10 +11,10 @@ return new class extends Migration
         Schema::create('users', function (Blueprint $table) {
             $table->id();
             $table->string('name');
-            $table->date('birth_date');
-            $table->string('gender', 10); // male | female
-            $table->text('address');
-            $table->string('phone', 20)->unique();
+            $table->date('birth_date')->nullable();
+            $table->string('gender', 10)->nullable(); // male | female
+            $table->text('address')->nullable();
+            $table->string('phone', 20)->nullable()->unique();
             $table->string('email')->unique();
             $table->string('password');
             $table->rememberToken();

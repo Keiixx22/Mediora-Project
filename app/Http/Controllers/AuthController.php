@@ -45,7 +45,7 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('landing');
+        return redirect()->route($user->homeRoute());
     }
 
     public function login(Request $request): RedirectResponse
@@ -95,7 +95,7 @@ class AuthController extends Controller
         RateLimiter::clear($accountKey);
         $request->session()->regenerate();
 
-        return redirect()->intended(route('landing'));
+        return redirect()->intended(route($request->user()->homeRoute()));
     }
 
     public function logout(Request $request): RedirectResponse

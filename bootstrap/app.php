@@ -18,6 +18,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Guests hitting a protected page land on the home page with the login modal open.
         $middleware->redirectGuestsTo(fn () => route('landing', ['login' => 1]));
+        // Logged-in users hitting a guest-only route go to their own dashboard.
+        $middleware->redirectUsersTo('/home');
     })
     ->withExceptions(function (Exceptions $exceptions) {
         //
