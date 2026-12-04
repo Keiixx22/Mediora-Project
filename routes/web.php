@@ -1,8 +1,53 @@
 <?php
 
+use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\DeskController;
+use App\Http\Controllers\DoctorController;
+use App\Http\Controllers\PatientController;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'pages.landing')->name('landing');
-Route::view('/my-queue', 'pages.queue')->name('queue');
-Route::view('/doctor', 'pages.doctor')->name('doctor');
-Route::view('/admin', 'pages.admin')->name('admin');
+Route::get('/', [PatientController::class, 'landing'])->name('landing');
+
+Route::middleware('guest')->group(function () {
+    Route::view('/login', 'auth.login')->name('login');
+    Route::view('/register', 'auth.register')->name('register');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:6,1');
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:6,1');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/home', fn () => redirect()->route(auth()->user()->homeRoute()));
+    Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
+
+    Route::middleware('role:patient')->group(function () {
+        Route::get('/my-queue', [PatientController::class, 'queue'])->name('queue');
+        Route::get('/book/{doctor}', [PatientController::class, 'confirm'])->name('book');
+        Route::post('/book/{doctor}', [PatientController::class, 'book']);
+        Route::get('/appointments/{appointment}/status', [PatientController::class, 'status'])->name('appointment.status');
+        Route::post('/appointments/{appointment}/cancel', [PatientController::class, 'cancel'])->name('appointment.cancel');
+    });
+
+    Route::middleware('role:doctor')->prefix('doctor')->group(function () {
+        Route::get('/', [DoctorController::class, 'index'])->name('doctor');
+        Route::post('/next', [DoctorController::class, 'next'])->name('doctor.next');
+        Route::post('/appointments/{appointment}', [DoctorController::class, 'update'])->name('doctor.update');
+    });
+
+    Route::middleware('role:admin,staff')->prefix('desk')->group(function () {
+        Route::get('/', [DeskController::class, 'index'])->name('desk');
+        Route::post('/walk-in', [DeskController::class, 'walkIn'])->name('desk.walkin');
+        Route::post('/appointments/{appointment}', [DeskController::class, 'update'])->name('desk.update');
+    });
+
+    Route::middleware('role:admin')->prefix('admin')->controller(AdminController::class)->group(function () {
+        Route::get('/', 'index')->name('admin');
+        Route::post('/departments/{department?}', 'saveDepartment')->name('admin.department');
+        Route::delete('/departments/{department}', 'deleteDepartment')->name('admin.department.delete');
+        Route::post('/doctors/{doctor?}', 'saveDoctor')->name('admin.doctor');
+        Route::delete('/doctors/{doctor}', 'deleteDoctor')->name('admin.doctor.delete');
+        Route::post('/doctors/{doctor}/leave', 'addLeave')->name('admin.leave');
+        Route::post('/patients/{user}', 'savePatient')->name('admin.patient');
+        Route::delete('/patients/{user}', 'deletePatient')->name('admin.patient.delete');
+    });
+});
