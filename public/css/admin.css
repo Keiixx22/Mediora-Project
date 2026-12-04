@@ -1,0 +1,57 @@
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    :root {
+      --adm-canvas: #F6F2EF;
+      --adm-card: #FFFFFF;
+      --adm-panel: #F8F6F4;
+      --adm-border: #E2DCD7;
+      --adm-ink: #161212;
+      --adm-muted: #5C5753;
+      --adm-teal: #006A61;
+      --adm-teal-stroke: #0D9488;
+      --adm-coral: #C93B28;
+      --adm-emerald: #047857;
+      --adm-amber: #B45309;
+      --adm-cta-bg: #161212;
+      --adm-cta-ink: #FFFFFF;
+    }
+    body.theme-dark {
+      --adm-canvas: #1C1C1C;
+      --adm-card: #111111;
+      --adm-panel: #191919;
+      --adm-border: #262626;
+      --adm-ink: #EDEDED;
+      --adm-muted: #9E9E9E;
+      --adm-teal: #3CC6B4;
+      --adm-teal-stroke: #3CC6B4;
+      --adm-coral: #E2543F;
+      --adm-emerald: #3CC6B4;
+      --adm-amber: #E8C14A;
+      --adm-cta-bg: #EDEDED;
+      --adm-cta-ink: #111111;
+    }
+    .adm-canvas { background-color: var(--adm-canvas); color: var(--adm-ink); transition: background-color 250ms ease, color 250ms ease; }
+    .adm-card { background-color: var(--adm-card); border-color: var(--adm-border); transition: background-color 250ms ease, border-color 250ms ease; }
+    .adm-panel { background-color: var(--adm-panel); border-color: var(--adm-border); transition: background-color 250ms ease, border-color 250ms ease; }
+    .adm-border { border-color: var(--adm-border); }
+    .adm-ink { color: var(--adm-ink); }
+    .adm-muted { color: var(--adm-muted); }
+    .adm-teal { color: var(--adm-teal); }
+    .adm-bg-teal { background-color: var(--adm-teal-stroke); }
+    .adm-coral { color: var(--adm-coral); }
+    .adm-bg-coral { background-color: var(--adm-coral); }
+    .adm-emerald { color: var(--adm-emerald); }
+    .adm-bg-emerald { background-color: var(--adm-emerald); }
+    .adm-amber { color: var(--adm-amber); }
+    .adm-bg-amber { background-color: var(--adm-amber); }
+    .adm-cta { background-color: var(--adm-cta-bg); color: var(--adm-cta-ink); }
+  

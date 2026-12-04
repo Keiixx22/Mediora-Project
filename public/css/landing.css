@@ -1,0 +1,76 @@
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    @keyframes mintPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    .animate-mint-pulse {
+      animation: mintPulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    .queue-glow {
+      box-shadow: 0 0 18px rgba(20, 184, 166, 0.55);
+    }
+
+    /* AsciiFooter scoped styles (.af) with kit-shield */
+    :where(.af) { line-height: normal; color: CanvasText; tab-size: 8; font-feature-settings: normal; font-variation-settings: normal; -webkit-text-size-adjust: auto; }
+    :where(.af) :where(*), :where(.af) :where(*)::before, :where(.af) :where(*)::after { box-sizing: border-box; margin: 0; padding: 0; border: 0 solid; }
+    :where(.af) :where(svg) { display: revert; vertical-align: revert; }
+    :where(.af) :where(canvas) { display: block; max-width: none; }
+    :where(.af) :where(button) { font: inherit; color: inherit; background: none; cursor: pointer; }
+    :where(.af) :where(h4) { font-size: inherit; font-weight: inherit; }
+    .af { box-sizing: border-box; width: 100%; font-family: Inter, ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased;
+      --af-bg: #fbfbfb; --af-ink: #111111; --af-mute: #6a6a72; --af-line: #eeeef0; --af-pill: #ececef; --af-knob: #ffffff; --af-icon: #6a6a72;
+      --af-bg-d: #0e0e10; --af-ink-d: #f2f2f4; --af-mute-d: #8a8a93; --af-line-d: #1f1f23; --af-pill-d: #1d1d21; --af-knob-d: #2f2f35; --af-icon-d: #c9c9cf;
+      --af-max: 1280px; --af-accent: #3d50e8;
+    }
+    .af .af-foot { --bg: var(--af-bg); --ink: var(--af-ink); --mute: var(--af-mute); --line: var(--af-line); --pill: var(--af-pill); --knob: var(--af-knob); --icon: var(--af-icon);
+      position: relative; max-width: var(--af-max); width: 100%; margin: 0 auto; background: var(--bg); border: 1px solid rgba(0,0,0,.07); border-radius: 28px; padding: 44px 44px 0; overflow: hidden; isolation: isolate;
+      transition: background-color 1s cubic-bezier(.4,0,.2,1), border-color 1s ease; }
+    .af.af-dark .af-foot { --bg: var(--af-bg-d); --ink: var(--af-ink-d); --mute: var(--af-mute-d); --line: var(--af-line-d); --pill: var(--af-pill-d); --knob: var(--af-knob-d); --icon: var(--af-icon-d); border-color: rgba(255,255,255,.06); }
+    .af .af-top *, .af .af-bot, .af .af-bot * { transition: color .8s cubic-bezier(.4,0,.2,1), border-color .8s ease, background-color .8s ease; }
+    .af .af-top { display: grid; grid-template-columns: 1.3fr repeat(4, 1fr); gap: 32px; }
+    .af .af-brand b { font: 600 17px Inter, sans-serif; color: var(--ink); letter-spacing: -.01em; }
+    .af .af-brand p { margin-top: 10px; font: 400 14px/1.55 Inter, sans-serif; color: var(--mute); max-width: 260px; }
+    .af .af-col h4 { font: 500 13px Inter, sans-serif; color: var(--ink); margin-bottom: 14px; }
+    .af .af-col a { display: block; font: 400 14px Inter, sans-serif; color: var(--mute); margin-bottom: 10px; text-decoration: none; cursor: pointer; }
+    .af .af-col a:hover, .af .af-bot a:hover { color: var(--ink); }
+    .af .af-bot { display: flex; justify-content: space-between; align-items: center; gap: 16px; font: 400 13px Inter, sans-serif; color: var(--mute); border-top: 1px solid var(--line); padding-top: 14px; margin-top: 36px; }
+    .af .af-r { display: flex; align-items: center; gap: 22px; }
+    .af .af-bot a { color: var(--mute); text-decoration: none; cursor: pointer; }
+    .af .af-tg { position: relative; width: 58px; height: 32px; border-radius: 999px; background: var(--pill); border: 1px solid rgba(0,0,0,.05); padding: 0; flex: none; }
+    .af.af-dark .af-tg { border-color: rgba(255,255,255,.06); }
+    .af .af-knob { will-change: transform; position: absolute; top: 2px; left: 2px; width: 26px; height: 26px; border-radius: 50%; background: var(--knob); display: grid; place-items: center;
+      transition: transform .55s cubic-bezier(.34,1.3,.5,1), background-color .8s ease; }
+    .af.af-dark .af-knob { transform: translateX(26px); }
+    .af .af-knob svg { grid-area: 1 / 1; width: 15px; height: 15px; fill: none; stroke: var(--icon); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+      transition: opacity .35s ease, transform .55s cubic-bezier(.34,1.3,.5,1); }
+    .af .af-moon { opacity: 0; transform: rotate(-90deg) scale(.5); }
+    .af.af-dark .af-sun { opacity: 0; transform: rotate(90deg) scale(.5); }
+    .af.af-dark .af-moon { opacity: 1; transform: none; }
+    .af .af-tg:hover .af-knob { filter: brightness(1.03); }
+    .af .af-tg:focus-visible { outline: 2px solid var(--af-accent); outline-offset: 2px; }
+    .af .af-mark { position: relative; margin: 6px -44px 0; }
+    .af .af-mark canvas { display: block; width: 100%; touch-action: pan-y; }
+    .af .af-pb { position: absolute; left: 0; right: 0; bottom: 0; height: 40%; pointer-events: none; }
+    .af .af-pb div { position: absolute; inset: 0; }
+    .af .af-pb div:nth-child(1) { backdrop-filter: blur(1px); -webkit-backdrop-filter: blur(1px); mask: linear-gradient(transparent 0%, #000 25%, #000 50%, transparent 75%); -webkit-mask: linear-gradient(transparent 0%, #000 25%, #000 50%, transparent 75%); }
+    .af .af-pb div:nth-child(2) { backdrop-filter: blur(2.5px); -webkit-backdrop-filter: blur(2.5px); mask: linear-gradient(transparent 25%, #000 50%, #000 75%, transparent 100%); -webkit-mask: linear-gradient(transparent 25%, #000 50%, #000 75%, transparent 100%); }
+    .af .af-pb div:nth-child(3) { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); mask: linear-gradient(transparent 50%, #000 75%); -webkit-mask: linear-gradient(transparent 50%, #000 75%); }
+    .af .af-pb div:nth-child(4) { backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px); mask: linear-gradient(transparent 70%, #000 100%); -webkit-mask: linear-gradient(transparent 70%, #000 100%); }
+    @media (max-width: 760px) {
+      .af .af-foot { padding: 28px 22px 0; border-radius: 22px; }
+      .af .af-top { grid-template-columns: 1fr 1fr; gap: 26px; } .af .af-brand { grid-column: 1 / -1; }
+      .af .af-bot { flex-direction: column; align-items: flex-start; } .af .af-r { gap: 16px; flex-wrap: wrap; }
+      .af .af-mark { margin: 6px -22px 0; }
+    }
+    @media (prefers-reduced-motion: reduce) { .af .af-knob, .af .af-knob svg { transition: none; } }
+  

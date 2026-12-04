@@ -1,0 +1,325 @@
+    (function () {
+      // Live Queue Simulation in Section 03 + Hero Badge
+      let patientsAhead = 3;
+      let servingNum = 4;
+      const queueStatusEl = document.getElementById('widget-queue-status');
+      const progressBarEl = document.getElementById('widget-progress-bar');
+      const progressPctEl = document.getElementById('widget-progress-pct');
+      const heroServingEl = document.getElementById('hero-now-serving');
+      const advanceBtn = document.getElementById('advance-queue-btn');
+
+      if (advanceBtn) {
+        advanceBtn.addEventListener('click', function () {
+          if (patientsAhead > 0) {
+            patientsAhead -= 1;
+            servingNum += 1;
+          } else {
+            patientsAhead = 3;
+            servingNum = 4;
+          }
+          const mins = patientsAhead * 12;
+          const pct = patientsAhead === 0 ? 100 : Math.min(95, 100 - patientsAhead * 12);
+          queueStatusEl.textContent = patientsAhead === 0
+            ? 'Your turn now • Room 302'
+            : `${patientsAhead} ${patientsAhead === 1 ? 'patient' : 'patients'} ahead • ~${mins} mins`;
+          progressBarEl.style.width = `${pct}%`;
+          progressPctEl.textContent = `${pct}%`;
+          heroServingEl.textContent = `A-00${servingNum}`;
+        });
+      }
+
+      // Directory Search & Department Filter
+      const searchInput = document.getElementById('doctor-search-input');
+      const filterButtons = document.querySelectorAll('.dept-filter-btn');
+      const doctorCards = document.querySelectorAll('.doctor-card');
+      const emptyState = document.getElementById('empty-directory-state');
+      let activeDept = 'All';
+
+      function filterDoctors() {
+        const query = (searchInput.value || '').trim().toLowerCase();
+        let visibleCount = 0;
+        doctorCards.forEach(function (card) {
+          const name = (card.dataset.doctorName || '').toLowerCase();
+          const dept = (card.dataset.doctorDept || '');
+          const days = (card.dataset.doctorDays || '').toLowerCase();
+          const matchesDept = activeDept === 'All' || dept === activeDept;
+          const matchesQuery = !query || name.includes(query) || dept.toLowerCase().includes(query) || days.includes(query);
+          if (matchesDept && matchesQuery) {
+            card.classList.remove('hidden');
+            visibleCount += 1;
+          } else {
+            card.classList.add('hidden');
+          }
+        });
+        if (visibleCount === 0) {
+          emptyState.classList.remove('hidden');
+        } else {
+          emptyState.classList.add('hidden');
+        }
+      }
+
+      filterButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          activeDept = btn.dataset.dept;
+          filterButtons.forEach(function (b) {
+            const isSelected = b === btn;
+            b.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+            if (isSelected) {
+              b.className = 'dept-filter-btn px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-md transition-colors duration-state-change';
+            } else {
+              b.className = 'dept-filter-btn px-4 py-2 rounded-full bg-crisp-white border border-light-outline-variant text-light-on-surface-variant font-label text-label-md hover:border-light-primary hover:text-light-primary transition-colors duration-state-change';
+            }
+          });
+          filterDoctors();
+        });
+      });
+
+      if (searchInput) {
+        searchInput.addEventListener('input', filterDoctors);
+      }
+
+      // Booking Modal
+      const bookingModal = document.getElementById('booking-modal');
+      const bookingTitle = document.getElementById('booking-modal-title');
+      const bookingMeta = document.getElementById('booking-modal-meta');
+      const bookingForm = document.getElementById('booking-form');
+      const bookingConfirmation = document.getElementById('booking-confirmation');
+      const closeBookingBtn = document.getElementById('close-booking-modal');
+      const confirmedTicketEl = document.getElementById('confirmed-ticket-code');
+      let ticketCounter = 8;
+
+      document.querySelectorAll('.book-doctor-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const card = btn.closest('.doctor-card');
+          bookingTitle.textContent = card.dataset.doctorName;
+          bookingMeta.textContent = `${card.dataset.doctorDept} • ${card.dataset.doctorFee}`;
+          bookingForm.classList.remove('hidden');
+          bookingConfirmation.classList.add('hidden');
+          bookingConfirmation.classList.remove('flex');
+          bookingModal.classList.remove('hidden');
+          bookingModal.classList.add('flex');
+        });
+      });
+
+      if (closeBookingBtn) {
+        closeBookingBtn.addEventListener('click', function () {
+          bookingModal.classList.add('hidden');
+          bookingModal.classList.remove('flex');
+        });
+      }
+
+      if (bookingForm) {
+        bookingForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          confirmedTicketEl.textContent = `A-00${ticketCounter}`;
+          ticketCounter += 1;
+          bookingForm.classList.add('hidden');
+          bookingConfirmation.classList.remove('hidden');
+          bookingConfirmation.classList.add('flex');
+        });
+      }
+
+      // Login Modal
+      const loginModal = document.getElementById('login-modal');
+      const openLoginBtn = document.getElementById('open-login-btn');
+      const closeLoginBtn = document.getElementById('close-login-modal');
+      if (openLoginBtn) {
+        openLoginBtn.addEventListener('click', function () {
+          loginModal.classList.remove('hidden');
+          loginModal.classList.add('flex');
+        });
+      }
+      if (closeLoginBtn) {
+        closeLoginBtn.addEventListener('click', function () {
+          loginModal.classList.add('hidden');
+          loginModal.classList.remove('flex');
+        });
+      }
+
+      // AsciiFooter Engine (MEDIORA)
+      (function initAsciiFooter() {
+        const root = document.getElementById('mediora-ascii-footer');
+        const cv = document.getElementById('af-canvas');
+        const tg = document.getElementById('af-theme-toggle');
+        const backTop = document.getElementById('af-back-to-top');
+        if (!root || !cv) return;
+        const ctx = cv.getContext('2d');
+        if (!ctx) return;
+
+        const brand = 'MEDIORA';
+        const ramp = ' .:-=+*#%@';
+        const stretch = 1.38;
+        const transitionMs = 1600;
+        const LV = 24;
+        const accentRgb = '61,80,232';
+        const rnd = (i) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+
+        const L = { dark: false, tStart: -1, colT: -1e9, ox: 0, oy: 0, maxR: 1, dirty: true };
+        let W = 0, H = 0, cw = 0, gw = 0, gh = 0, cells = [], atlas = null, atlasFor = '';
+        let px = -1e4, py = -1e4, inside = false, last = performance.now();
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+
+        function build() {
+          W = cv.clientWidth; H = Math.round(W * 0.32);
+          if (!W) return;
+          cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + 'px';
+          cw = Math.max(5, W / 210); const ch = cw * 1.5;
+          const m = document.createElement('canvas'); m.width = W; m.height = H;
+          const mx = m.getContext('2d');
+          mx.font = `800 ${H / stretch}px Inter, sans-serif`;
+          const sc = W / mx.measureText(brand).width;
+          mx.font = `800 ${H / stretch * sc * 0.97}px Inter, sans-serif`;
+          let mt = mx.measureText(brand);
+          const base = H * 1.03, room = base - H * 0.03;
+          if (mt.actualBoundingBoxAscent * stretch > room) {
+            mx.font = `800 ${H / stretch * sc * 0.97 * room / (mt.actualBoundingBoxAscent * stretch)}px Inter, sans-serif`;
+            mt = mx.measureText(brand);
+          }
+          mx.save(); mx.scale(1, stretch); mx.fillText(brand, (W - mt.width) / 2, base / stretch); mx.restore();
+          const d = mx.getImageData(0, 0, W, H).data;
+          cells = [];
+          for (let y = 0; y < H; y += ch) {
+            for (let x = 0; x < W; x += cw) {
+              let s = 0, n = 0;
+              for (let yy = 0; yy < ch; yy += 2) {
+                for (let xx = 0; xx < cw; xx += 2) {
+                  const qx = Math.floor(x + xx), qy = Math.floor(y + yy);
+                  if (qx < W && qy < H) { s += d[(qy * W + qx) * 4 + 3]; n++; }
+                }
+              }
+              const cov = s / n / 255;
+              if (cov < 0.04) continue;
+              const i = cells.length;
+              const gi = Math.min(ramp.length - 1, Math.round(cov * (ramp.length - 1)));
+              cells.push({ x: x + cw / 2, y: y + ch / 2, cov, g: ramp[gi], gi, heat: 0, delay: rnd(i) * 0.35, seed: rnd(i + 7), wait: 0 });
+            }
+          }
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          gw = Math.ceil(cw * 1.4); gh = Math.ceil(ch * 1.15); atlasFor = '';
+          L.dirty = true;
+        }
+
+        function ensureAtlas() {
+          const key = ramp + '|' + accentRgb + '|' + gw;
+          if (atlas && atlasFor === key) return;
+          atlasFor = key;
+          atlas = document.createElement('canvas');
+          atlas.width = ramp.length * gw * dpr;
+          atlas.height = (LV + 1) * gh * dpr;
+          const ax = atlas.getContext('2d');
+          ax.scale(dpr, dpr);
+          ax.font = `500 ${Math.round(cw * 1.35)}px "JetBrains Mono", ui-monospace, monospace`;
+          ax.textAlign = 'center'; ax.textBaseline = 'middle';
+          for (let r = 0; r <= LV; r++) {
+            const l = Math.round(18 + (232 - 18) * r / (LV - 1));
+            ax.fillStyle = r === LV ? `rgb(${accentRgb})` : `rgb(${l},${l},${Math.min(255, l + 6)})`;
+            for (let k = 1; k < ramp.length; k++) {
+              ax.fillText(ramp[k], k * gw + gw / 2, r * gh + gh / 2);
+            }
+          }
+        }
+
+        const pos = (e) => { const r = cv.getBoundingClientRect(); px = e.clientX - r.left; py = e.clientY - r.top; inside = true; L.dirty = true; };
+        const leave = () => { inside = false; px = py = -1e4; };
+        cv.addEventListener('pointermove', pos);
+        cv.addEventListener('pointerdown', pos);
+        cv.addEventListener('pointerleave', leave);
+
+        function frame(now) {
+          const dt = Math.min(0.05, (now - last) / 1000); last = now;
+          const tt = L.tStart < 0 ? -1 : Math.max(0, (now - L.tStart) / transitionMs);
+          const waving = tt >= 0 && tt <= 1;
+          if (tt > 1) L.tStart = -1;
+          const ring = waving ? L.maxR * (0.5 - 0.5 * Math.cos(Math.PI * tt)) : -1;
+          let active = waving || inside || now - L.colT < 1050;
+          const r = Math.max(120, W * 0.13), t = now / 1000;
+          for (const c of cells) {
+            if (inside) {
+              const d = Math.hypot(c.x - px, c.y - py), k = Math.max(0, 1 - d / r);
+              if (k > 0) { c.wait += dt; if (c.wait > c.delay * (1 - k)) c.heat = Math.min(1, c.heat + dt * 6 * k); }
+              else c.wait = 0;
+            }
+            if (c.heat > 0 && !(inside && Math.hypot(c.x - px, c.y - py) < r)) {
+              c.heat = Math.max(0, c.heat - dt * (1.4 + c.seed * 1.6));
+            }
+            if (c.heat > 0.001) active = true;
+          }
+          if (active || L.dirty) {
+            L.dirty = false;
+            ctx.clearRect(0, 0, W, H);
+            const ct = Math.min(1, Math.max(0, (now - L.colT) / 1000)), mixK = L.dark ? ct : 1 - ct;
+            ensureAtlas();
+            if (atlas) {
+              const n1 = ramp.length - 1, tick14 = t * 14, tick9 = t * 9, shPhase = t * 6;
+              for (let i = 0; i < cells.length; i++) {
+                const c = cells[i]; let gi = c.gi, rot = 0, accent = false;
+                const baseL = 158 - 104 * mixK, baseA = (0.35 + 0.2 * mixK) + c.cov * (0.5 - 0.1 * mixK), isDark = mixK > 0.5;
+                let Lv = baseL, A = baseA;
+                if (c.heat > 0.02) {
+                  if (c.heat < 0.98 || ((tick9 + c.seed * 10) | 0) % 7 === 0) gi = 1 + (((tick14 + c.seed * 40) | 0) % n1);
+                  const sw = Math.sin((c.x + c.y * 0.6) / 46 - shPhase), sh = sw > 0 ? (sw ** 6) * 0.45 * c.heat : 0;
+                  Lv = baseL + ((isDark ? 205 : 18) - baseL) * c.heat * (1 - sh);
+                  A = baseA + (1 - baseA) * c.heat;
+                }
+                if (waving) {
+                  const dx = Math.hypot(c.x - L.ox, c.y - L.oy) - ring;
+                  if (dx > -140 && dx < 140) {
+                    const w = 1 - Math.abs(dx) / 140, e = w * w * (3 - 2 * w);
+                    if (e > 0.02) { rot = (c.seed - 0.5) * Math.PI * 1.4 * e; gi = Math.max(1, Math.min(n1, Math.round((c.cov * 0.6 + 0.4 * e) * n1))); accent = true; A = baseA * (1 - e) + e; }
+                  }
+                }
+                const row = accent ? LV : Math.max(0, Math.min(LV - 1, Math.round((Lv - 18) / (232 - 18) * (LV - 1))));
+                ctx.globalAlpha = A > 1 ? 1 : A;
+                const sx = gi * gw * dpr, sy = row * gh * dpr, sW = gw * dpr, sH = gh * dpr;
+                if (rot) { ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(rot); ctx.drawImage(atlas, sx, sy, sW, sH, -gw / 2, -gh / 2, gw, gh); ctx.restore(); }
+                else ctx.drawImage(atlas, sx, sy, sW, sH, c.x - gw / 2, c.y - gh / 2, gw, gh);
+              }
+              ctx.globalAlpha = 1;
+            }
+          }
+          requestAnimationFrame(frame);
+        }
+
+        if (tg) {
+          tg.addEventListener('click', function () {
+            L.dark = !L.dark;
+            root.classList.toggle('af-dark', L.dark);
+            tg.setAttribute('aria-pressed', String(L.dark));
+            tg.setAttribute('aria-label', L.dark ? 'Switch to light theme' : 'Switch to dark theme');
+            const cr = cv.getBoundingClientRect(), tr = tg.getBoundingClientRect();
+            L.ox = tr.left + tr.width / 2 - cr.left;
+            L.oy = tr.top + tr.height / 2 - cr.top;
+            L.maxR = Math.max(Math.hypot(L.ox, L.oy - H), Math.hypot(L.ox - W, L.oy - H), Math.hypot(L.ox, L.oy), Math.hypot(L.ox - W, L.oy)) + 160;
+            L.tStart = performance.now() + 16;
+            L.colT = L.tStart;
+            L.dirty = true;
+          });
+        }
+
+        if (backTop) {
+          backTop.addEventListener('click', function (e) {
+            e.preventDefault();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        }
+
+        const fonts = document.fonts;
+        const face = (fam, w) => !!fonts && [...fonts].some((f) => f.family.replace(/["']/g, '') === fam && String(f.weight) === w && f.status === 'loaded');
+        const have = () => !fonts || (face('Inter', '800') && face('JetBrains Mono', '500'));
+        build();
+        requestAnimationFrame(frame);
+        let tries = 0;
+        const ask = () => {
+          if (!fonts) return;
+          if (have()) { build(); return; }
+          Promise.all([fonts.load('800 100px Inter'), fonts.load('500 11px "JetBrains Mono"')].map((p) => p.catch(() => []))).then(() => {
+            if (have()) build();
+            else if (++tries < 24) setTimeout(ask, 250);
+          });
+        };
+        ask();
+        fonts?.addEventListener?.('loadingdone', () => { if (have()) build(); });
+        new ResizeObserver(() => build()).observe(cv);
+      })();
+    })();
+  
