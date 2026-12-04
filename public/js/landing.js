@@ -119,21 +119,115 @@
         });
       }
 
-      // Login Modal
+      // Login / Register Modal
       const loginModal = document.getElementById('login-modal');
       const openLoginBtn = document.getElementById('open-login-btn');
       const closeLoginBtn = document.getElementById('close-login-modal');
-      if (openLoginBtn) {
-        openLoginBtn.addEventListener('click', function () {
+      if (loginModal) {
+        const tabs = loginModal.querySelectorAll('[data-auth-tab]');
+        const panels = loginModal.querySelectorAll('[data-auth-panel]');
+        const activeCls = ['bg-light-primary', 'text-light-on-primary'];
+        const idleCls = ['text-light-on-surface-variant', 'hover:text-light-primary'];
+
+        const switchTab = function (name) {
+          tabs.forEach(function (t) {
+            const on = t.dataset.authTab === name;
+            activeCls.forEach(function (c) { t.classList.toggle(c, on); });
+            idleCls.forEach(function (c) { t.classList.toggle(c, !on); });
+          });
+          panels.forEach(function (p) {
+            const on = p.dataset.authPanel === name;
+            p.classList.toggle('hidden', !on);
+            p.classList.toggle('flex', on);
+          });
+        };
+        const openModal = function (tab) {
+          switchTab(tab || 'login');
           loginModal.classList.remove('hidden');
           loginModal.classList.add('flex');
-        });
-      }
-      if (closeLoginBtn) {
-        closeLoginBtn.addEventListener('click', function () {
+        };
+        const closeModal = function () {
           loginModal.classList.add('hidden');
           loginModal.classList.remove('flex');
+        };
+
+        tabs.forEach(function (t) {
+          t.addEventListener('click', function () { switchTab(t.dataset.authTab); });
         });
+        if (openLoginBtn) openLoginBtn.addEventListener('click', function () { openModal('login'); });
+        if (closeLoginBtn) closeLoginBtn.addEventListener('click', closeModal);
+        loginModal.addEventListener('click', function (e) { if (e.target === loginModal) closeModal(); });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+
+        // --- Phone validation (mirrors App\\Support\\Phone on the server) ---
+        const normalizePhone = function (raw) {
+          const d = String(raw).replace(/\D/g, '');
+          if (d.startsWith('620')) return '62' + d.slice(3);
+          if (d.startsWith('62')) return d;
+          if (d.startsWith('0')) return '62' + d.slice(1);
+          if (d.startsWith('8')) return '62' + d;
+          return d;
+        };
+        const phoneOk = function (v) { return /^62\d{8,13}$/.test(normalizePhone(v)); };
+        const regForm = loginModal.querySelector('[data-auth-panel="register"]');
+        const phoneInput = document.getElementById('reg-phone');
+        const phoneErr = document.getElementById('reg-phone-error');
+        const regAlert = document.getElementById('register-alert');
+        const setPhoneError = function (show) {
+          if (!phoneErr) return;
+          phoneErr.classList.toggle('hidden', !show);
+          if (phoneInput) phoneInput.classList.toggle('border-red-500', show);
+        };
+        if (phoneInput) {
+          phoneInput.addEventListener('blur', function () {
+            if (phoneInput.value.trim()) setPhoneError(!phoneOk(phoneInput.value));
+          });
+          phoneInput.addEventListener('input', function () {
+            if (phoneOk(phoneInput.value)) setPhoneError(false);
+          });
+        }
+        if (regForm && phoneInput) {
+          regForm.addEventListener('submit', function (e) {
+            if (!phoneOk(phoneInput.value)) {
+              e.preventDefault();
+              setPhoneError(true);
+              if (regAlert) {
+                regAlert.textContent = 'Invalid phone number format. Example: 08123456789';
+                regAlert.classList.remove('hidden');
+              }
+              phoneInput.focus();
+            }
+          });
+        }
+
+        // --- Loading state so the button doesn't look frozen / get double-clicked ---
+        panels.forEach(function (form) {
+          form.addEventListener('submit', function (e) {
+            if (e.defaultPrevented) return;
+            const btn = form.querySelector('button[type="submit"]');
+            if (!btn) return;
+            const label = btn.querySelector('span');
+            btn.dataset.label = label ? label.textContent : '';
+            if (label) label.textContent = form.dataset.authPanel === 'register' ? 'Creating account…' : 'Signing in…';
+            btn.disabled = true;
+            btn.classList.add('opacity-60', 'cursor-wait');
+          });
+        });
+        window.addEventListener('pageshow', function () {
+          panels.forEach(function (form) {
+            const btn = form.querySelector('button[type="submit"]');
+            if (!btn || !btn.disabled) return;
+            const label = btn.querySelector('span');
+            if (label && btn.dataset.label) label.textContent = btn.dataset.label;
+            btn.disabled = false;
+            btn.classList.remove('opacity-60', 'cursor-wait');
+          });
+        });
+
+        // Re-open on the right tab when the server returned validation errors
+        if (loginModal.dataset.open) openModal(loginModal.dataset.open);
+        else if (new URLSearchParams(window.location.search).has('login')) openModal('login');
+        else switchTab('login');
       }
 
       // AsciiFooter Engine (MEDIORA)
