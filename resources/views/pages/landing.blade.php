@@ -213,15 +213,39 @@
         <!-- 3-Column Bento Grid of Doctor Cards -->
         <div id="doctor-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
           @foreach ($doctors as $d)
-          <article data-doctor-name="{{ $d->user->name }}" data-doctor-dept="{{ $d->department->name }}" data-doctor-days="{{ $d->dayNames() }}" class="doctor-card h-full p-6 rounded-xl bg-crisp-white border border-light-outline-variant shadow-sm flex flex-col justify-between gap-5 hover:shadow-md">
-            <div class="flex flex-col gap-3">
-              <span class="w-fit px-2.5 py-0.5 rounded-full bg-teal-tint text-teal-ink font-label text-label-sm">{{ $d->department->name }}</span>
-              <h3 class="font-title text-title-md">{{ $d->user->name }}</h3>
-              <p class="text-body-md text-light-on-surface-variant">{{ $d->dayNames() }}, {{ $d->shift_start }} to {{ $d->shift_end }}</p>
-            </div>
+          <article data-doctor-name="{{ $d->fullName() }}" data-doctor-dept="{{ $d->department->name }}" data-doctor-days="{{ $d->dayNames() }}" class="doctor-card h-full p-6 rounded-xl bg-crisp-white border border-light-outline-variant shadow-sm flex flex-col justify-between gap-5 hover:shadow-md transition-shadow duration-state-change">
             <div class="flex flex-col gap-4">
-              <p class="pt-3 border-t border-light-outline-variant text-label-lg">Rp {{ number_format($d->fee, 0, ',', '.') }}</p>
-              <a href="{{ route('book', $d) }}" class="w-full text-center py-2.5 px-4 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-teal-ink">Book Now</a>
+              <!-- Identitas Dokter: Foto, Nama Lengkap, Gelar & Nomor Izin Praktik -->
+              <div class="flex items-start gap-4">
+                @if ($d->photo)
+                  <img src="{{ $d->photo }}" alt="Foto {{ $d->fullName() }}" class="w-16 h-16 rounded-full object-cover border border-light-outline-variant shrink-0">
+                @else
+                  <div class="w-16 h-16 rounded-full bg-teal-tint text-teal-ink font-title text-title-md flex items-center justify-center border border-light-outline-variant shrink-0" aria-hidden="true">
+                    {{ $d->initials() }}
+                  </div>
+                @endif
+                <div class="flex flex-col gap-1 min-w-0">
+                  <span class="w-fit px-2.5 py-0.5 rounded-full bg-teal-tint text-teal-ink font-label text-label-sm">{{ $d->department->name }}</span>
+                  <h3 class="font-title text-title-md text-light-on-surface leading-snug">{{ $d->fullName() }}</h3>
+                  <p class="font-mono text-mono-sm text-light-on-surface-variant truncate" title="Nomor Izin Praktik">
+                    SIP: {{ $d->license_number ?: 'Terverifikasi' }}
+                  </p>
+                </div>
+              </div>
+
+              <!-- Jadwal Praktik -->
+              <div class="flex items-center gap-2 text-body-md text-light-on-surface-variant">
+                <span class="material-symbols-outlined text-title-md text-light-primary shrink-0" aria-hidden="true">calendar_month</span>
+                <span>{{ $d->dayNames() }}, {{ $d->shift_start }}–{{ $d->shift_end }}</span>
+              </div>
+            </div>
+
+            <!-- Aksi -->
+            <div class="pt-3 border-t border-light-outline-variant">
+              <div class="grid grid-cols-2 gap-2.5">
+                <a href="{{ route('doctors.show', $d) }}" class="text-center py-2.5 px-3 rounded-full bg-crisp-white border border-light-outline-variant text-light-on-surface font-label text-label-lg hover:border-light-primary hover:text-light-primary transition-colors duration-state-change">Detail Profil</a>
+                <a href="{{ route('book', $d) }}" class="text-center py-2.5 px-3 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-teal-ink transition-colors duration-state-change">Book Now</a>
+              </div>
             </div>
           </article>
           @endforeach

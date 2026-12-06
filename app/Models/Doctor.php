@@ -9,7 +9,7 @@ class Doctor extends Model
 {
     public const DAYS = [1 => 'Mon', 2 => 'Tue', 3 => 'Wed', 4 => 'Thu', 5 => 'Fri', 6 => 'Sat', 7 => 'Sun'];
 
-    protected $fillable = ['department_id', 'prefix', 'fee', 'work_days', 'shift_start', 'shift_end', 'minutes_per_patient'];
+    protected $fillable = ['department_id', 'prefix', 'title', 'license_number', 'photo', 'fee', 'work_days', 'shift_start', 'shift_end', 'minutes_per_patient'];
 
     protected function casts(): array
     {
@@ -46,6 +46,22 @@ class Doctor extends Model
     public function dayNames(): string
     {
         return collect($this->work_days)->map(fn ($d) => self::DAYS[(int) $d])->join(' / ');
+    }
+
+    public function fullName(): string
+    {
+        $name = $this->user?->name ?? '';
+
+        return $this->title ? "{$name}, {$this->title}" : $name;
+    }
+
+    public function initials(): string
+    {
+        return collect(explode(' ', $this->user?->name ?? 'DR'))
+            ->filter()
+            ->take(2)
+            ->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))
+            ->join('');
     }
 
     public function worksOn(Carbon $date): bool

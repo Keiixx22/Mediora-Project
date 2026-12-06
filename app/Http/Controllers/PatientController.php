@@ -19,6 +19,16 @@ class PatientController
         ]);
     }
 
+    public function showDoctor(Doctor $doctor)
+    {
+        $doctor->load('user', 'department');
+
+        return view('pages.doctor-profile', [
+            'doctor' => $doctor,
+            'nextDate' => $doctor->nextAvailableDate(),
+        ]);
+    }
+
     public function confirm(Doctor $doctor)
     {
         return view('pages.book', ['doctor' => $doctor, 'date' => $doctor->nextAvailableDate()]);
