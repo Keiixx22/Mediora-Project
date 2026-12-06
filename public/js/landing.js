@@ -375,9 +375,19 @@
         }
 
         if (tg) {
+          if (localStorage.getItem('mediora-theme') === 'dark') {
+            L.dark = true;
+            root.classList.add('af-dark');
+            document.documentElement.classList.add('dark-theme');
+            tg.setAttribute('aria-pressed', 'true');
+            tg.setAttribute('aria-label', 'Switch to light theme');
+          }
+
           tg.addEventListener('click', function () {
             L.dark = !L.dark;
             root.classList.toggle('af-dark', L.dark);
+            document.documentElement.classList.toggle('dark-theme', L.dark);
+            localStorage.setItem('mediora-theme', L.dark ? 'dark' : 'light');
             tg.setAttribute('aria-pressed', String(L.dark));
             tg.setAttribute('aria-label', L.dark ? 'Switch to light theme' : 'Switch to dark theme');
             const cr = cv.getBoundingClientRect(), tr = tg.getBoundingClientRect();
@@ -417,3 +427,39 @@
       })();
     })();
   
+
+// Zajno-inspired scroll & stagger reveal
+document.addEventListener('DOMContentLoaded', () => {
+  const targets = document.querySelectorAll(
+    '#hero h1, #hero p, #hero a[href="#directory"], #problem h2, #problem p, #live-queue h2, #live-queue .rounded-xl, #directory h2, #directory .doctor-card'
+  );
+
+  targets.forEach((el, index) => {
+    el.classList.add('motion-reveal');
+    if (el.classList.contains('doctor-card')) {
+      const cardIndex = Array.from(document.querySelectorAll('.doctor-card')).indexOf(el);
+      el.style.transitionDelay = `${(cardIndex % 3) * 160}ms`;
+    } else if (el.closest('#hero')) {
+      el.style.transitionDelay = `${index * 160}ms`;
+    }
+  });
+
+  if (!('IntersectionObserver' in window)) {
+    targets.forEach((el) => el.classList.add('is-visible'));
+    return;
+  }
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    },
+    { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
+  );
+
+  targets.forEach((el) => observer.observe(el));
+});

@@ -4,6 +4,9 @@
     <label>Email<input class="field" type="email" name="email" value="{{ $doctor?->user->email }}" required></label>
     <label>Password{{ $doctor ? ' (blank keeps current)' : '' }}<input class="field" type="password" name="password" @required(! $doctor)></label>
     <label>Department<select class="field" name="department_id">@foreach ($departments as $dep)<option value="{{ $dep->id }}" @selected($doctor?->department_id === $dep->id)>{{ $dep->name }}</option>@endforeach</select></label>
+    <label>Title / Gelar<input class="field" name="title" maxlength="50" placeholder="e.g. Sp.PD" value="{{ $doctor?->title }}"></label>
+    <label>License Number (SIP)<input class="field" name="license_number" maxlength="100" placeholder="e.g. SIP. 446/1234/2026" value="{{ $doctor?->license_number }}"></label>
+    <label>Photo URL<input class="field" name="photo" maxlength="255" placeholder="https://..." value="{{ $doctor?->photo }}"></label>
     <label>Queue letter<input class="field" name="prefix" maxlength="3" value="{{ $doctor?->prefix }}" required></label>
     <label>Fee (Rp)<input class="field" type="number" name="fee" min="0" value="{{ $doctor?->fee }}" required></label>
     <label>Shift start<input class="field" type="time" name="shift_start" value="{{ $doctor?->shift_start ?? '09:00' }}" required></label>

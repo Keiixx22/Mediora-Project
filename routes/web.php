@@ -8,6 +8,7 @@ use App\Http\Controllers\PatientController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PatientController::class, 'landing'])->name('landing');
+Route::get('/doctors/{doctor}', [PatientController::class, 'showDoctor'])->name('doctors.show');
 
 // Authentication: login / register happen in the modal on the landing page.
 Route::redirect('/login', '/?login=1')->name('login');
