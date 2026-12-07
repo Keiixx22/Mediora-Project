@@ -428,38 +428,98 @@
     })();
   
 
-// Zajno-inspired scroll & stagger reveal
-document.addEventListener('DOMContentLoaded', () => {
-  const targets = document.querySelectorAll(
-    '#hero h1, #hero p, #hero a[href="#directory"], #problem h2, #problem p, #live-queue h2, #live-queue .rounded-xl, #directory h2, #directory .doctor-card'
-  );
+// Scroll motion engine: reveal + stagger + parallax drift
+(() => {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const els = Array.from(document.querySelectorAll('[data-reveal]'));
+  if (!els.length) return;
 
-  targets.forEach((el, index) => {
+  const scopes = new Map();
+  els.forEach((el) => {
     el.classList.add('motion-reveal');
-    if (el.classList.contains('doctor-card')) {
-      const cardIndex = Array.from(document.querySelectorAll('.doctor-card')).indexOf(el);
-      el.style.transitionDelay = `${(cardIndex % 3) * 160}ms`;
-    } else if (el.closest('#hero')) {
-      el.style.transitionDelay = `${index * 160}ms`;
-    }
+    const scope = el.closest('[data-reveal-group]') || el.closest('section, footer, .af') || document.body;
+    const index = scopes.get(scope) || 0;
+    scopes.set(scope, index + 1);
+    const delay = el.dataset.revealDelay ? Number(el.dataset.revealDelay) : Math.min(index, 6) * 90;
+    el.style.setProperty('--reveal-delay', delay + 'ms');
   });
 
-  if (!('IntersectionObserver' in window)) {
-    targets.forEach((el) => el.classList.add('is-visible'));
-    return;
-  }
+  const revealAll = () => els.forEach((el) => el.classList.add('is-visible'));
 
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
+  if (reduce.matches || !('IntersectionObserver' in window)) {
+    revealAll();
+  } else {
+    const settle = (el) => {
+      el.classList.add('is-settled');
+      el.style.setProperty('--reveal-delay', '0ms');
+    };
+    const onReveal = (el) => {
+      const done = (e) => {
+        if (e.target !== el || e.propertyName !== 'opacity') return;
+        settle(el);
+        el.removeEventListener('transitionend', done);
+      };
+      el.addEventListener('transitionend', done);
+      setTimeout(() => settle(el), 2400);
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
           entry.target.classList.add('is-visible');
+          onReveal(entry.target);
           observer.unobserve(entry.target);
+        });
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -8% 0px' }
+    );
+
+    const start = () => {
+      els.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        // Anything already on screen at first paint should not wait for an intersection event.
+        if (rect.top < window.innerHeight && rect.bottom > 0) {
+          el.classList.add('is-visible');
+          onReveal(el);
+        } else {
+          observer.observe(el);
         }
       });
-    },
-    { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
-  );
+    };
 
-  targets.forEach((el) => observer.observe(el));
-});
+    // Hold the hero entrance behind the preloader curtain, with a hard fallback.
+    const gate = document.getElementById('mediora-preloader');
+    if (!gate || gate.classList.contains('preloader-done')) {
+      start();
+    } else {
+      document.addEventListener('mediora:preloader-done', start, { once: true });
+      setTimeout(start, 4500);
+    }
+
+    window.addEventListener('pageshow', (e) => { if (e.persisted) revealAll(); });
+  }
+
+  // Subtle scroll-linked drift for marked media
+  if (!reduce.matches) {
+    const media = Array.from(document.querySelectorAll('[data-parallax]'));
+    if (media.length) {
+      let raf = 0;
+      const update = () => {
+        raf = 0;
+        media.forEach((el) => {
+          const rect = el.getBoundingClientRect();
+          const section = el.closest('section') || el.parentElement;
+          // Stay inside the 8% overscale so no edges can ever show.
+          const travel = Math.min(Math.max(rect.height, 1) * 0.035, 40);
+          const offset = Math.max(-1, Math.min(1, -rect.top / Math.max(section.offsetHeight, 1))) * travel;
+          el.style.transform = `translate3d(0, ${offset.toFixed(1)}px, 0) scale(1.08)`;
+        });
+      };
+      const queue = () => { if (!raf) raf = requestAnimationFrame(update); };
+      window.addEventListener('scroll', queue, { passive: true });
+      window.addEventListener('resize', queue);
+      update();
+    }
+  }
+})();

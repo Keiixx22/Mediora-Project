@@ -45,24 +45,29 @@
       var pct = document.getElementById('preloader-pct');
       if (!el || !bar || !pct) return;
       var progress = 0;
-      var dismissed = false;
+      var hidden = false;
+
+      function hide() {
+        if (hidden) return;
+        hidden = true;
+        el.classList.add('preloader-done');
+        document.dispatchEvent(new CustomEvent('mediora:preloader-done'));
+      }
 
       function dismiss() {
-        if (dismissed) return;
-        dismissed = true;
         bar.style.width = '100%';
         pct.textContent = '100%';
-        setTimeout(function () { el.classList.add('preloader-done'); }, 300);
+        setTimeout(hide, 300);
       }
 
       (function step() {
-        progress = Math.min(100, progress + Math.floor(Math.random() * 5) + 2);
+        progress = Math.min(100, progress + Math.floor(Math.random() * 5) + 3);
         bar.style.width = progress + '%';
         pct.textContent = progress + '%';
         if (progress < 100) {
-          setTimeout(step, 95);
+          setTimeout(step, 75);
         } else {
-          setTimeout(function () { el.classList.add('preloader-done'); }, 420);
+          setTimeout(hide, 380);
         }
       })();
 
@@ -109,12 +114,12 @@
     <section id="hero" class="relative min-h-[1024px] flex flex-col justify-between overflow-hidden bg-obsidian px-6 md:px-12 py-10" data-stitch-vh="min-h-[1024px]===min-h-screen">
       <!-- Atmospheric Architectural Photo + Subtle Dark Scrim -->
       <div class="absolute inset-0 z-0">
-        <img src="{{ asset('images/hero-lobby.jpg') }}" alt="Calm, sunlit modern hospital atrium lobby" class="w-full h-full object-cover object-center">
+        <img src="{{ asset('images/hero-lobby.jpg') }}" alt="Calm, sunlit modern hospital atrium lobby" data-parallax class="parallax-media w-full h-full object-cover object-center">
         <div class="absolute inset-0 bg-obsidian/70"></div>
       </div>
 
       <!-- Top Corner Labels -->
-      <header class="relative z-10 flex items-center justify-between pt-14 md:pt-2">
+      <header data-reveal="fade" class="relative z-10 flex items-center justify-between pt-14 md:pt-2">
         <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-obsidian-text tracking-widest uppercase">MEDIORA</span>
         <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-obsidian-text tabular-nums">01 / 04</span>
       </header>
@@ -122,28 +127,28 @@
       <!-- Hero Centerpiece -->
       <div class="relative z-10 max-w-5xl mx-auto text-center my-auto flex flex-col items-center gap-8 py-12">
         <!-- Subtle Floating Live-Queue Preview Badge -->
-        <div class="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-obsidian/70 backdrop-blur-md border border-obsidian-text/25 text-obsidian-text">
+        <div data-reveal="scale" class="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-obsidian/70 backdrop-blur-md border border-obsidian-text/25 text-obsidian-text">
           <span class="w-2 h-2 rounded-full bg-soft-mint animate-mint-pulse" aria-hidden="true"></span>
           <span data-design-text-token="mono-sm" class="font-mono text-mono-sm tabular-nums">Now Serving: <strong id="hero-now-serving" class="font-medium text-soft-mint">A-004</strong> • Demo</span>
         </div>
 
-        <h1 data-design-text-token="display-xl" class="font-display text-display-xl-mobile md:text-display-xl text-obsidian-text text-balance">
+        <h1 data-reveal data-design-text-token="display-xl" class="font-display text-display-xl-mobile md:text-display-xl text-obsidian-text text-balance">
           Care that respects your time.
         </h1>
 
-        <p data-design-text-token="body-lg" class="font-body text-body-lg text-obsidian-text max-w-xl text-pretty">
+        <p data-reveal data-design-text-token="body-lg" class="font-body text-body-lg text-obsidian-text max-w-xl text-pretty">
           Reserve your specialist online, receive a digital queue number, and arrive right when your consultation begins.
         </p>
 
         <!-- Sleek Floating Glass Pill CTA -->
-        <a href="#directory" class="inline-flex items-center gap-3 px-7 py-3.5 rounded-full bg-obsidian/65 backdrop-blur-md border border-obsidian-text/35 text-obsidian-text font-label text-label-lg hover:bg-obsidian/80 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soft-mint">
+        <a href="#directory" data-reveal class="inline-flex items-center gap-3 px-7 py-3.5 rounded-full bg-obsidian/65 backdrop-blur-md border border-obsidian-text/35 text-obsidian-text font-label text-label-lg hover:bg-obsidian/80 transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-soft-mint">
           <span data-design-text-token="label-lg">Book a Doctor</span>
           <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
         </a>
       </div>
 
       <!-- Subtle Bottom Scroll Cue -->
-      <div class="relative z-10 flex items-center justify-between text-obsidian-text">
+      <div data-reveal="fade" class="relative z-10 flex items-center justify-between text-obsidian-text">
         <span data-design-text-token="label-sm" class="font-label text-label-sm">Smart Hospital Queue</span>
         <a href="#problem" class="inline-flex items-center gap-1.5 font-mono text-mono-sm hover:text-soft-mint transition-colors duration-state-change">
           <span data-design-text-token="mono-sm">Scroll</span>
@@ -154,21 +159,21 @@
 
     <!-- SECTION 02: Editorial Statement on Warm Canvas (02 / 04) -->
     <section id="problem" class="min-h-[1024px] bg-warm-sand text-light-on-surface flex flex-col justify-between px-6 md:px-12 py-12" data-stitch-vh="min-h-[1024px]===min-h-screen">
-      <header class="flex items-center justify-between pt-8">
+      <header data-reveal="fade" class="flex items-center justify-between pt-8">
         <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface-variant">The Problem</span>
         <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">02 / 04</span>
       </header>
 
       <div class="w-full md:w-4/5 mx-auto text-center my-auto py-16 flex flex-col items-center gap-10">
-        <h2 data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-medical-teal text-balance">
+        <h2 data-reveal data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-medical-teal text-balance">
           Skip the waiting room. Book your doctor online, get a digital queue number, and wait anywhere with confidence.
         </h2>
-        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant max-w-xl mx-auto text-pretty">
+        <p data-reveal data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant max-w-xl mx-auto text-pretty">
           Real-time queue tracking with automatic WhatsApp and email alerts when 5 patients remain ahead.
         </p>
       </div>
 
-      <div class="flex items-center justify-between text-light-on-surface-variant">
+      <div data-reveal="fade" class="flex items-center justify-between text-light-on-surface-variant">
         <span data-design-text-token="label-sm" class="font-label text-label-sm">Zero Lobby Crowding</span>
         <a href="#live-queue" class="font-mono text-mono-sm hover:text-medical-teal transition-colors duration-state-change">
           <span data-design-text-token="mono-sm">Next: Live Queue ↓</span>
@@ -178,18 +183,18 @@
 
     <!-- SECTION 03: Dark Editorial Contrast (03 / 04) -->
     <section id="live-queue" class="min-h-[1024px] bg-obsidian text-obsidian-text flex flex-col justify-between px-6 md:px-12 py-12" data-stitch-vh="min-h-[1024px]===min-h-screen">
-      <header class="flex items-center justify-between pt-8">
+      <header data-reveal="fade" class="flex items-center justify-between pt-8">
         <span data-design-text-token="label-lg" class="font-label text-label-lg text-dark-on-surface-variant">Live Queue</span>
         <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-dark-on-surface-variant tabular-nums">03 / 04</span>
       </header>
 
       <div class="w-full md:w-4/5 mx-auto text-center my-auto py-12 flex flex-col items-center gap-12">
-        <h2 data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-obsidian-text text-balance">
+        <h2 data-reveal data-design-text-token="display-lg" class="font-display text-display-lg-mobile md:text-display-lg text-obsidian-text text-balance">
           Know exactly when your turn arrives. No crowding, no guessing, just seamless care.
         </h2>
 
         <!-- Interactive Dark-Mode Glassmorphic Live Queue Preview Widget -->
-        <div class="w-full max-w-xl rounded-xl bg-crisp-white/10 backdrop-blur-md border border-crisp-white/15 p-6 md:p-8 text-left flex flex-col gap-6">
+        <div data-reveal="scale" class="w-full max-w-xl rounded-xl bg-crisp-white/10 backdrop-blur-md border border-crisp-white/15 p-6 md:p-8 text-left flex flex-col gap-6">
           <div class="flex items-center justify-between gap-4">
             <div class="flex flex-col gap-1">
               <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant uppercase tracking-wider">Your Digital Ticket</span>
@@ -221,7 +226,7 @@
         </div>
       </div>
 
-      <div class="flex items-center justify-between text-dark-on-surface-variant">
+      <div data-reveal="fade" class="flex items-center justify-between text-dark-on-surface-variant">
         <span data-design-text-token="label-sm" class="font-label text-label-sm">Automated WhatsApp &amp; Email Alerts</span>
         <a href="#directory" class="font-mono text-mono-sm hover:text-soft-mint transition-colors duration-state-change">
           <span data-design-text-token="mono-sm">Find a Doctor ↓</span>
@@ -233,14 +238,14 @@
     <section id="directory" class="min-h-[1024px] bg-snow-white text-light-on-surface flex flex-col justify-between px-6 md:px-12 py-12" data-stitch-vh="min-h-[1024px]===min-h-screen">
       <div class="max-w-7xl w-full mx-auto flex flex-col gap-10 pt-8">
         <!-- Section Corner Header -->
-        <header class="flex items-center justify-between">
+        <header data-reveal="fade" class="flex items-center justify-between">
           <span data-design-text-token="label-lg" class="font-label text-label-lg text-light-on-surface-variant">Specialist Directory</span>
           <span data-design-text-token="mono-sm" class="font-mono text-mono-sm text-light-on-surface-variant tabular-nums">04 / 04</span>
         </header>
 
         <!-- Directory Title, Search Bar & Filter Pills -->
         <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-          <div class="flex flex-col gap-2 max-w-xl">
+          <div data-reveal class="flex flex-col gap-2 max-w-xl">
             <h2 data-design-text-token="headline-lg" class="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface text-balance">
               Book your specialist in seconds.
             </h2>
@@ -250,7 +255,7 @@
           </div>
 
           <!-- COMPONENT: searchbar-standard -->
-          <form data-component-id="searchbar-standard" data-component-type="searchbar" data-component-variant="standard" role="search" onsubmit="event.preventDefault();" class="relative flex items-center w-full lg:w-96 bg-crisp-white border border-light-outline-variant rounded-full px-4 py-2 focus-within:border-light-primary focus-within:ring-2 focus-within:ring-light-primary/20 transition-colors duration-state-change">
+          <form data-reveal="right" data-component-id="searchbar-standard" data-component-type="searchbar" data-component-variant="standard" role="search" onsubmit="event.preventDefault();" class="relative flex items-center w-full lg:w-96 bg-crisp-white border border-light-outline-variant rounded-full px-4 py-2 focus-within:border-light-primary focus-within:ring-2 focus-within:ring-light-primary/20 transition-colors duration-state-change">
             <input id="doctor-search-input" type="search" aria-label="Search doctors or specialties" placeholder="Search doctor, specialty, or day..." class="w-full bg-transparent border-none focus:ring-0 text-body-md text-light-on-surface placeholder:text-light-outline pr-10">
             <button type="submit" aria-label="Submit search" class="inline-flex items-center justify-center w-8 h-8 rounded-full text-light-on-surface-variant hover:text-light-primary">
               <span class="material-symbols-outlined text-title-md" aria-hidden="true">search</span>
@@ -259,7 +264,7 @@
         </div>
 
         <!-- Department Filter Pills -->
-        <div class="flex flex-wrap items-center gap-2.5" role="group" aria-label="Filter by department">
+        <div data-reveal="fade" class="flex flex-wrap items-center gap-2.5" role="group" aria-label="Filter by department">
           <button type="button" data-dept="All" data-component-id="chip-filter-active" data-component-type="chip" data-component-variant="filter" aria-pressed="true" class="dept-filter-btn px-4 py-2 rounded-full bg-light-primary text-light-on-primary font-label text-label-lg transition-colors duration-state-change">
             <span data-design-text-token="label-lg">All</span>
           </button>
@@ -271,9 +276,9 @@
         </div>
 
         <!-- 3-Column Bento Grid of Doctor Cards -->
-        <div id="doctor-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+        <div id="doctor-grid" data-reveal-group class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
           @foreach ($doctors as $d)
-          <article data-doctor-name="{{ $d->fullName() }}" data-doctor-dept="{{ $d->department->name }}" data-doctor-days="{{ $d->dayNames() }}" class="doctor-card h-full p-6 rounded-xl bg-crisp-white border border-light-outline-variant shadow-sm flex flex-col justify-between gap-5 hover:shadow-md transition-shadow duration-state-change">
+          <article data-reveal data-doctor-name="{{ $d->fullName() }}" data-doctor-dept="{{ $d->department->name }}" data-doctor-days="{{ $d->dayNames() }}" class="doctor-card h-full p-6 rounded-xl bg-crisp-white border border-light-outline-variant shadow-sm flex flex-col justify-between gap-5 hover:shadow-md transition-shadow duration-state-change">
             <div class="flex flex-col gap-4">
               <!-- Identitas Dokter: Foto, Nama Lengkap, Gelar & Nomor Izin Praktik -->
               <div class="flex items-start gap-4">
@@ -320,37 +325,37 @@
       <!-- AsciiFooter (MEDIORA) -->
       <div class="af mt-16" id="mediora-ascii-footer">
         <footer class="af-foot">
-          <div class="af-top">
-            <div class="af-brand">
+          <div class="af-top" data-reveal-group>
+            <div class="af-brand" data-reveal>
               <b>MEDIORA</b>
               <p>Smart hospital queue tracking and instant specialist booking. Wait anywhere with confidence.</p>
             </div>
-            <div class="af-col">
+            <div class="af-col" data-reveal>
               <h4>Product</h4>
               <a href="#directory">Find Doctors</a>
               <a href="#live-queue">Live Queue</a>
               <a href="#problem">WhatsApp Alerts</a>
               <a href="#hero">Overview</a>
             </div>
-            <div class="af-col">
+            <div class="af-col" data-reveal>
               <h4>Company</h4>
               <a href="#problem">About</a>
               <a href="#directory">Specialists</a>
               <a href="#live-queue">Hospitals</a>
             </div>
-            <div class="af-col">
+            <div class="af-col" data-reveal>
               <h4>Resources</h4>
               <a href="#live-queue">Queue Guide</a>
               <a href="#directory">Departments</a>
               <a href="#problem">Support</a>
             </div>
-            <div class="af-col">
+            <div class="af-col" data-reveal>
               <h4>Legal</h4>
               <a href="#hero">Privacy</a>
               <a href="#hero">Terms</a>
             </div>
           </div>
-          <div class="af-bot">
+          <div class="af-bot" data-reveal="fade">
             <div>© 2026 MEDIORA Healthcare</div>
             <div class="af-r">
               <a href="#hero">X</a>
