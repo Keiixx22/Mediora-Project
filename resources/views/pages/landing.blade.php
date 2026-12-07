@@ -11,6 +11,32 @@
 @endpush
 
 @section('content')
+  <!-- Editorial Preloader -->
+  <div id="mediora-preloader" aria-hidden="true" class="fixed inset-0 z-[100] bg-obsidian text-obsidian-text flex flex-col justify-between px-6 md:px-12 py-10">
+    <div class="flex items-center justify-between">
+      <span class="font-mono text-mono-sm tracking-widest uppercase text-dark-on-surface-variant">MEDIORA</span>
+      <span class="font-mono text-mono-sm text-soft-mint">LOADING</span>
+    </div>
+    <div class="max-w-xl mx-auto w-full flex flex-col items-center gap-6 text-center">
+      <div class="font-display text-display-lg-mobile md:text-display-lg tracking-tight text-obsidian-text">
+        MEDIORA
+      </div>
+      <div class="w-full max-w-xs flex flex-col gap-2">
+        <div class="w-full h-[2px] bg-dark-surface-variant overflow-hidden rounded-full">
+          <div id="preloader-bar" class="h-full bg-soft-mint transition-all duration-150 ease-out" style="width: 0%;"></div>
+        </div>
+        <div class="flex items-center justify-between font-mono text-mono-sm text-dark-on-surface-variant">
+          <span>Smart Hospital Queue</span>
+          <span id="preloader-pct" class="tabular-nums text-soft-mint">0%</span>
+        </div>
+      </div>
+    </div>
+    <div class="flex items-center justify-between font-mono text-mono-sm text-dark-on-surface-variant">
+      <span>Care that respects your time.</span>
+      <span>2026</span>
+    </div>
+  </div>
+
   <!-- Floating Minimalist Glass Navbar -->
   <nav aria-label="Primary Navigation" class="fixed top-6 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-4xl">
     <div class="flex items-center justify-between px-5 py-2.5 rounded-full bg-crisp-white/75 backdrop-blur-md border border-light-outline-variant/80 shadow-sm">
