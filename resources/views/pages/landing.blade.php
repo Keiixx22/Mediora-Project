@@ -7,7 +7,8 @@
 @push('head')
     <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500&amp;family=Inter:wght@400;500;600;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
-    <link rel="stylesheet" href="{{ asset('css/landing.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/landing.css') }}?v={{ filemtime(public_path('css/landing.css')) }}">
+    <noscript><style>#mediora-preloader{display:none!important}</style></noscript>
 @endpush
 
 @section('content')
@@ -36,6 +37,39 @@
       <span>2026</span>
     </div>
   </div>
+  <script>
+    // Self-contained so a stale/failed landing.js can never leave the page blocked.
+    (function () {
+      var el = document.getElementById('mediora-preloader');
+      var bar = document.getElementById('preloader-bar');
+      var pct = document.getElementById('preloader-pct');
+      if (!el || !bar || !pct) return;
+      var progress = 0;
+      var dismissed = false;
+
+      function dismiss() {
+        if (dismissed) return;
+        dismissed = true;
+        bar.style.width = '100%';
+        pct.textContent = '100%';
+        setTimeout(function () { el.classList.add('preloader-done'); }, 300);
+      }
+
+      (function step() {
+        progress = Math.min(100, progress + Math.floor(Math.random() * 5) + 2);
+        bar.style.width = progress + '%';
+        pct.textContent = progress + '%';
+        if (progress < 100) {
+          setTimeout(step, 95);
+        } else {
+          setTimeout(function () { el.classList.add('preloader-done'); }, 420);
+        }
+      })();
+
+      // Failsafe: never keep the page behind the preloader for more than 4s.
+      setTimeout(dismiss, 4000);
+    })();
+  </script>
 
   <!-- Floating Minimalist Glass Navbar -->
   <nav aria-label="Primary Navigation" class="fixed top-6 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-4xl">
@@ -447,5 +481,5 @@
 @endsection
 
 @push('scripts')
-    <script src="{{ asset('js/landing.js') }}"></script>
+    <script src="{{ asset('js/landing.js') }}?v={{ filemtime(public_path('js/landing.js')) }}"></script>
 @endpush
