@@ -1,0 +1,196 @@
+/* ==========================================================================
+   Liquid Glass (Apple-style refractive glass)
+   --------------------------------------------------------------------------
+   Structure (all decorative layers are inert, content sits on top):
+
+     .liquid-glass
+       .liquid-glass__base    -> frosted centre + gentle refraction
+       .liquid-glass__rim     -> strong refraction + chromatic fringe on edges
+       .liquid-glass__spec    -> tint, specular rim, inner shadow ("Light")
+       .liquid-glass__content -> real UI
+
+   The refraction itself is an SVG filter (#lg-core / #lg-edge) injected by
+   public/js/liquid-glass.js, driven by these custom properties:
+
+     --lg-light       0..1   tint / specular intensity
+     --lg-frost       px     backdrop blur amount
+     --lg-splay       px     width of the refractive edge band
+     --lg-depth       0..3   lens smoothness (how "deep" the glass reads)
+   ========================================================================== */
+
+.liquid-glass {
+  --lg-light: 0.9;
+  --lg-frost: 10px;
+  --lg-splay: 12px;
+  --lg-depth: 1;
+
+  position: relative;
+  border-radius: 9999px;
+  overflow: hidden;
+  background: transparent;
+  box-shadow:
+    0 22px 48px -28px rgba(6, 14, 28, 0.6),
+    0 2px 8px -4px rgba(6, 14, 28, 0.22);
+}
+
+.liquid-glass__layer {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ---- Centre: frost + very subtle lens ---------------------------------- */
+.liquid-glass__base {
+  padding: var(--lg-splay);
+  -webkit-mask-image: linear-gradient(#000, #000);
+  -webkit-mask-clip: content-box;
+  mask-image: linear-gradient(#000, #000);
+  mask-clip: content-box;
+  -webkit-backdrop-filter: blur(var(--lg-frost)) saturate(1.35) brightness(1.03) url(#lg-core);
+  backdrop-filter: blur(var(--lg-frost)) saturate(1.35) brightness(1.03) url(#lg-core);
+}
+
+/* ---- Rim: the droplet. Strong warp + RGB split, edges only ------------- */
+.liquid-glass__rim {
+  padding: var(--lg-splay);
+  -webkit-mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000);
+  -webkit-mask-clip: content-box, border-box;
+  -webkit-mask-composite: xor;
+  mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000);
+  mask-clip: content-box, border-box;
+  mask-composite: exclude;
+  -webkit-backdrop-filter: blur(calc(var(--lg-frost) * 0.28)) saturate(1.25) url(#lg-edge);
+  backdrop-filter: blur(calc(var(--lg-frost) * 0.28)) saturate(1.25) url(#lg-edge);
+}
+
+/* ---- Specular / tint --------------------------------------------------- */
+.liquid-glass__spec {
+  background:
+    radial-gradient(140% 220% at 50% -60%,
+      rgba(255, 255, 255, calc(0.55 * var(--lg-light))) 0%,
+      rgba(255, 255, 255, 0) 62%),
+    linear-gradient(180deg,
+      rgba(255, 255, 255, calc(0.34 * var(--lg-light))) 0%,
+      rgba(255, 255, 255, calc(0.16 * var(--lg-light))) 46%,
+      rgba(255, 255, 255, calc(0.22 * var(--lg-light))) 74%,
+      rgba(255, 255, 255, calc(0.30 * var(--lg-light))) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, calc(0.95 * var(--lg-light))),
+    inset 0 -1px 0 rgba(255, 255, 255, calc(0.5 * var(--lg-light))),
+    inset 0 0 0 1px rgba(255, 255, 255, calc(0.42 * var(--lg-light))),
+    inset 0 -12px 18px -16px rgba(255, 255, 255, calc(0.9 * var(--lg-light))),
+    inset 0 10px 22px -18px rgba(30, 50, 90, calc(0.25 * var(--lg-depth)));
+}
+
+.liquid-glass__content {
+  position: relative;
+  z-index: 2;
+}
+
+/* ---- Dark theme: keep the tint neutral instead of milky ----------------- */
+html.dark-theme .liquid-glass__spec {
+  background:
+    radial-gradient(140% 220% at 50% -60%,
+      rgba(255, 255, 255, calc(0.26 * var(--lg-light))) 0%,
+      rgba(255, 255, 255, 0) 62%),
+    linear-gradient(180deg,
+      rgba(32, 34, 44, calc(0.42 * var(--lg-light))) 0%,
+      rgba(20, 22, 30, calc(0.30 * var(--lg-light))) 52%,
+      rgba(28, 30, 40, calc(0.34 * var(--lg-light))) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, calc(0.30 * var(--lg-light))),
+    inset 0 -1px 0 rgba(255, 255, 255, calc(0.12 * var(--lg-light))),
+    inset 0 0 0 1px rgba(255, 255, 255, calc(0.14 * var(--lg-light)));
+}
+
+/* ---- Fallback: no SVG-filter backdrop support (e.g. Firefox) ----------- */
+@supports not ((backdrop-filter: url(#lg-edge)) or (-webkit-backdrop-filter: url(#lg-edge))) {
+  .liquid-glass__base {
+    -webkit-mask-image: none;
+    mask-image: none;
+    -webkit-backdrop-filter: blur(var(--lg-frost)) saturate(1.4) brightness(1.03);
+    backdrop-filter: blur(var(--lg-frost)) saturate(1.4) brightness(1.03);
+  }
+  .liquid-glass__rim {
+    display: none;
+  }
+  .liquid-glass__spec {
+    background:
+      radial-gradient(140% 220% at 50% -60%,
+        rgba(255, 255, 255, calc(0.6 * var(--lg-light))) 0%,
+        rgba(255, 255, 255, 0) 60%),
+      linear-gradient(180deg,
+        rgba(255, 255, 255, calc(0.38 * var(--lg-light))) 0%,
+        rgba(255, 255, 255, calc(0.20 * var(--lg-light))) 55%,
+        rgba(255, 255, 255, calc(0.28 * var(--lg-light))) 100%);
+  }
+}
+
+/* ---- Tuner panel -------------------------------------------------------- */
+.lg-tuner {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 90;
+  width: 268px;
+  padding: 14px 16px 12px;
+  border-radius: 16px;
+  background: rgba(14, 16, 24, 0.82);
+  color: #eef0f6;
+  font: 500 11px/1.4 ui-monospace, "JetBrains Mono", monospace;
+  letter-spacing: 0.02em;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.8);
+}
+
+.lg-tuner[hidden] { display: none; }
+
+.lg-tuner__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  font-size: 10px;
+  color: #9aa3b5;
+}
+
+.lg-tuner__row { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; margin-bottom: 8px; }
+.lg-tuner__row label { color: #c9d0de; }
+.lg-tuner__row output { color: #7ee0c0; font-variant-numeric: tabular-nums; }
+.lg-tuner__row input {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 3px;
+  margin: 6px 0 0;
+  appearance: none;
+  background: linear-gradient(90deg, #3d50e8, #7ee0c0);
+  border-radius: 999px;
+  cursor: ew-resize;
+}
+.lg-tuner__row input::-webkit-slider-thumb {
+  appearance: none;
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(126, 224, 192, 0.25);
+}
+.lg-tuner__row input::-moz-range-thumb {
+  width: 12px; height: 12px; border: 0;
+  border-radius: 50%; background: #fff;
+}
+
+.lg-tuner__foot { display: flex; justify-content: space-between; margin-top: 6px; }
+.lg-tuner__foot button {
+  font: inherit;
+  color: #9aa3b5;
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  cursor: pointer;
+}
+.lg-tuner__foot button:hover { color: #7ee0c0; }

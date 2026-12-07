@@ -8,6 +8,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500&amp;family=Inter:wght@400;500;600;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/landing.css') }}?v={{ filemtime(public_path('css/landing.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/liquid-glass.css') }}?v={{ filemtime(public_path('css/liquid-glass.css')) }}">
     <noscript><style>#mediora-preloader{display:none!important}</style></noscript>
 @endpush
 
@@ -78,7 +79,11 @@
 
   <!-- Floating Minimalist Glass Navbar -->
   <nav aria-label="Primary Navigation" class="fixed top-6 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-4xl">
-    <div class="flex items-center justify-between px-5 py-2.5 rounded-full bg-crisp-white/75 backdrop-blur-md border border-light-outline-variant/80 shadow-sm">
+    <div class="liquid-glass">
+      <span class="liquid-glass__layer liquid-glass__base" aria-hidden="true"></span>
+      <span class="liquid-glass__layer liquid-glass__rim" aria-hidden="true"></span>
+      <span class="liquid-glass__layer liquid-glass__spec" aria-hidden="true"></span>
+      <div class="liquid-glass__content flex items-center justify-between px-5 py-2.5">
       <a href="#hero" class="font-headline text-title-md tracking-tight text-light-on-surface">
         <span data-design-text-token="title-md">MEDIORA</span>
       </a>
@@ -486,5 +491,6 @@
 @endsection
 
 @push('scripts')
+    <script src="{{ asset('js/liquid-glass.js') }}?v={{ filemtime(public_path('js/liquid-glass.js')) }}"></script>
     <script src="{{ asset('js/landing.js') }}?v={{ filemtime(public_path('js/landing.js')) }}"></script>
 @endpush
