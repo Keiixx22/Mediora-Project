@@ -82,15 +82,76 @@
 }
 
 .motion-reveal {
+  --reveal-x: 0px;
+  --reveal-y: 32px;
+  --reveal-scale: 0.985;
   opacity: 0;
-  transform: translateY(28px) scale(0.985);
-  transition: opacity 1.25s var(--ease-zajno), transform 1.25s var(--ease-zajno);
+  transform: translate3d(var(--reveal-x), var(--reveal-y), 0) scale(var(--reveal-scale));
+  transition:
+    opacity 1.25s var(--ease-zajno) var(--reveal-delay, 0ms),
+    transform 1.25s var(--ease-zajno) var(--reveal-delay, 0ms);
   will-change: opacity, transform;
+}
+
+.motion-reveal[data-reveal="left"] {
+  --reveal-x: -48px;
+  --reveal-y: 0px;
+}
+
+.motion-reveal[data-reveal="right"] {
+  --reveal-x: 48px;
+  --reveal-y: 0px;
+}
+
+.motion-reveal[data-reveal="scale"] {
+  --reveal-y: 0px;
+  --reveal-scale: 0.9;
+}
+
+.motion-reveal[data-reveal="fade"] {
+  --reveal-y: 0px;
+  --reveal-scale: 1;
 }
 
 .motion-reveal.is-visible {
   opacity: 1;
-  transform: translateY(0) scale(1);
+  transform: none;
+  will-change: auto;
+}
+
+/* Doctor cards: staggered reveal, then a snappy hover */
+.motion-reveal.doctor-card {
+  transition:
+    opacity 1.25s var(--ease-zajno) var(--reveal-delay, 0ms),
+    transform 1.25s var(--ease-zajno) var(--reveal-delay, 0ms),
+    box-shadow 0.65s var(--ease-zajno),
+    border-color 0.45s ease;
+}
+
+.motion-reveal.doctor-card.is-settled {
+  transition:
+    transform 0.65s var(--ease-zajno),
+    box-shadow 0.65s var(--ease-zajno),
+    border-color 0.45s ease,
+    opacity 1.25s var(--ease-zajno);
+}
+
+/* Footer items: keep theme colour transitions while revealing */
+.af .af-top .motion-reveal,
+.af .af-bot.motion-reveal {
+  transition:
+    opacity 1.25s var(--ease-zajno) var(--reveal-delay, 0ms),
+    transform 1.25s var(--ease-zajno) var(--reveal-delay, 0ms),
+    color 0.8s var(--ease-zajno),
+    background-color 0.8s ease,
+    border-color 0.8s ease;
+}
+
+/* Scroll-linked media drift (hero photograph) */
+.parallax-media {
+  will-change: transform;
+  transform: translate3d(0, 0, 0) scale(1.08);
+  transform-origin: center;
 }
 
 .doctor-card {
@@ -116,6 +177,10 @@
     opacity: 1;
     transform: none;
     transition: none;
+  }
+  .parallax-media {
+    transform: none;
+    will-change: auto;
   }
   .doctor-card,
   .doctor-card:hover,
