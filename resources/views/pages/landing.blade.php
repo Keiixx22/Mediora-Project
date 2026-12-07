@@ -75,7 +75,7 @@
     <section id="hero" class="relative min-h-[1024px] flex flex-col justify-between overflow-hidden bg-obsidian px-6 md:px-12 py-10" data-stitch-vh="min-h-[1024px]===min-h-screen">
       <!-- Atmospheric Architectural Photo + Subtle Dark Scrim -->
       <div class="absolute inset-0 z-0">
-        <img src="https://lh3.googleusercontent.com/aida/ALJJyrC2Cw3QvqKs7Dhv0QwwtyusX82BmNSUdTLBzHYwX_GRPDt1NwWWjwFdAKLhncqmQp5PSN-dNdUZPb0lmQUcTqMXp5TLMS1fKxOTC5DhAGyO8m5-Jz0NklZnAnp-W3AUSwrJh69Zyw1o6i1iKVXcQi2XVVczSsqIRWQD4CZcmlA-NsSax55ue8TaJP5pp7AhANHFpEh5S_4IDVvhr6sG7HwtjcBSB1oa4_dOX4SDfnbiKeYW8goLth7esS-nm365" alt="Calm, sunlit modern hospital atrium lobby" class="w-full h-full object-cover object-center">
+        <img src="{{ asset('images/hero-lobby.jpg') }}" alt="Calm, sunlit modern hospital atrium lobby" class="w-full h-full object-cover object-center">
         <div class="absolute inset-0 bg-obsidian/70"></div>
       </div>
 
