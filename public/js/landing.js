@@ -463,32 +463,3 @@ document.addEventListener('DOMContentLoaded', () => {
 
   targets.forEach((el) => observer.observe(el));
 });
-
-// Editorial Preloader
-(function () {
-  const preloader = document.getElementById('mediora-preloader');
-  const bar = document.getElementById('preloader-bar');
-  const pct = document.getElementById('preloader-pct');
-  if (!preloader || !bar || !pct) return;
-
-  let progress = 0;
-  const step = () => {
-    progress = Math.min(100, progress + Math.floor(Math.random() * 5) + 2);
-    bar.style.width = `${progress}%`;
-    pct.textContent = `${progress}%`;
-
-    if (progress < 100) {
-      setTimeout(step, 95);
-    } else {
-      setTimeout(() => {
-        preloader.classList.add('preloader-done');
-      }, 450);
-    }
-  };
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', step);
-  } else {
-    step();
-  }
-})();
