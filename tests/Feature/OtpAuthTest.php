@@ -1,0 +1,155 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Mail\OtpMail;
+use App\Models\OtpCode;
+use App\Models\User;
+use App\Services\OtpService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Tests\TestCase;
+
+class OtpAuthTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Mail::fake();
+        $this->seed();
+    }
+
+    private function sentCode(): string
+    {
+        $sent = Mail::sent(OtpMail::class)->last();
+        $this->assertNotNull($sent, 'no OTP email was sent');
+
+        return $sent->code;
+    }
+
+    private function registerData(array $over = []): array
+    {
+        return array_merge([
+            'name' => 'Budi Santoso', 'birth_date' => '1995-05-05', 'gender' => 'male',
+            'address' => 'Jl. Merdeka 1', 'phone' => '08123450000', 'email' => 'budi@example.com',
+            'password' => 'secret123', 'password_confirmation' => 'secret123',
+        ], $over);
+    }
+
+    public function test_login_needs_the_emailed_code(): void
+    {
+        $this->post('/login', ['identifier' => 'patient@mediora.test', 'password' => 'password'])
+            ->assertRedirect('/verify-otp');
+        $this->assertGuest();
+        Mail::assertSent(OtpMail::class, fn ($m) => $m->hasTo('patient@mediora.test'));
+
+        $this->get('/my-queue')->assertRedirect('/?login=1');
+
+        $this->post('/verify-otp', ['code' => $this->sentCode()])->assertRedirect('/my-queue');
+        $this->assertAuthenticatedAs(User::where('email', 'patient@mediora.test')->first());
+    }
+
+    public function test_wrong_password_sends_no_email(): void
+    {
+        $this->post('/login', ['identifier' => 'patient@mediora.test', 'password' => 'nope'])
+            ->assertSessionHasErrors('identifier', null, 'login');
+        Mail::assertNothingSent();
+    }
+
+    public function test_wrong_code_is_rejected_and_locks_after_five_tries(): void
+    {
+        $this->post('/login', ['identifier' => 'patient@mediora.test', 'password' => 'password']);
+        $good = $this->sentCode();
+        $bad = $good === '000000' ? '111111' : '000000';
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/verify-otp', ['code' => $bad])->assertSessionHasErrors('code');
+        }
+        // Even the right code no longer works once locked.
+        $this->post('/verify-otp', ['code' => $good])->assertSessionHasErrors('code');
+        $this->assertGuest();
+    }
+
+    public function test_code_expires_and_works_only_once(): void
+    {
+        $this->post('/login', ['identifier' => 'patient@mediora.test', 'password' => 'password']);
+        $code = $this->sentCode();
+
+        $this->travel(11)->minutes();
+        $this->post('/verify-otp', ['code' => $code])->assertSessionHasErrors('code');
+        $this->assertGuest();
+    }
+
+    public function test_code_cannot_be_reused(): void
+    {
+        $this->post('/login', ['identifier' => 'patient@mediora.test', 'password' => 'password']);
+        $code = $this->sentCode();
+        $this->post('/verify-otp', ['code' => $code])->assertRedirect();
+        $this->post('/logout');
+
+        // Back in as a guest with no pending step, the old code gets nowhere.
+        $this->post('/verify-otp', ['code' => $code])->assertRedirect('/?login=1');
+        $this->assertGuest();
+    }
+
+    public function test_resend_respects_cooldown(): void
+    {
+        $this->post('/login', ['identifier' => 'patient@mediora.test', 'password' => 'password']);
+        $this->post('/verify-otp/resend')->assertSessionHasErrors('code');
+        Mail::assertSent(OtpMail::class, 1);
+
+        $this->travel(61)->seconds();
+        $this->post('/verify-otp/resend')->assertSessionHasNoErrors();
+        Mail::assertSent(OtpMail::class, 2);
+    }
+
+    public function test_registration_creates_account_only_after_code(): void
+    {
+        $this->post('/register', $this->registerData())->assertRedirect('/verify-otp');
+        $this->assertDatabaseMissing('users', ['email' => 'budi@example.com']);
+        $this->assertGuest();
+
+        $this->post('/verify-otp', ['code' => $this->sentCode()])->assertRedirect('/my-queue');
+        $this->assertDatabaseHas('users', ['email' => 'budi@example.com', 'role' => 'patient']);
+        $this->assertAuthenticated();
+
+        // The password still works afterwards (it must not be double-hashed).
+        $this->post('/logout');
+        $this->post('/login', ['identifier' => 'budi@example.com', 'password' => 'secret123'])->assertRedirect('/verify-otp');
+    }
+
+    public function test_code_is_stored_hashed(): void
+    {
+        $this->post('/login', ['identifier' => 'patient@mediora.test', 'password' => 'password']);
+        $this->assertNotSame($this->sentCode(), OtpCode::first()->code_hash);
+    }
+
+    public function test_otp_can_be_switched_off(): void
+    {
+        config(['mediora.otp.enabled' => false]);
+        $this->post('/login', ['identifier' => 'patient@mediora.test', 'password' => 'password'])->assertRedirect('/my-queue');
+        Mail::assertNothingSent();
+    }
+
+    public function test_code_page_shows_masked_email(): void
+    {
+        $this->post('/login', ['identifier' => 'patient@mediora.test', 'password' => 'password']);
+        $this->get('/verify-otp')->assertOk()->assertSee('Check your email')->assertSee('p******@mediora.test')
+            ->assertDontSee('patient@mediora.test');
+    }
+
+    public function test_otp_page_without_pending_login_goes_home(): void
+    {
+        $this->get('/verify-otp')->assertRedirect('/?login=1');
+    }
+
+    public function test_email_is_themed(): void
+    {
+        $html = (new OtpMail('Budi', '123456', 10, 'login'))->render();
+        $this->assertStringContainsString('123456', $html);
+        $this->assertStringContainsString('#006A61', $html);
+        $this->assertStringContainsString('MEDIORA', $html);
+    }
+}

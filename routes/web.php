@@ -17,6 +17,15 @@ Route::post('/login', [AuthController::class, 'login'])
 Route::post('/register', [AuthController::class, 'register'])
     ->middleware(['guest', 'throttle:10,1'])->name('register.submit');
 
+
+// Step 2 of login / register: the 6-digit code that was emailed.
+Route::middleware('guest')->prefix('verify-otp')->controller(AuthController::class)->group(function () {
+    Route::get('/', 'showOtp')->name('otp.show');
+    Route::post('/', 'verifyOtp')->middleware('throttle:10,1')->name('otp.verify');
+    Route::post('/resend', 'resendOtp')->middleware('throttle:5,1')->name('otp.resend');
+    Route::post('/cancel', 'cancelOtp')->name('otp.cancel');
+});
+
 Route::middleware('auth')->group(function () {
     Route::get('/home', fn () => redirect()->route(auth()->user()->homeRoute()));
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
