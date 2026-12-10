@@ -207,8 +207,6 @@ html.dark-theme body {
 }
 
 html.dark-theme nav > div {
-  background-color: rgba(20, 20, 24, 0.8);
-  border-color: rgba(255, 255, 255, 0.12);
   color: #f2f2f4;
 }
 
@@ -276,6 +274,32 @@ html.dark-theme .doctor-card a[href*="/doctors/"] {
   background-color: #1f1f24;
   border-color: rgba(255, 255, 255, 0.14);
   color: #f2f2f4;
+}
+
+/* ---- Auth modal: stays a light card in both themes ---------------------
+   In dark mode the body ink turns near-white, but the modal keeps its white
+   surface, so typed text and native field chrome would vanish. Pin the card
+   and its fields to the light palette. */
+#login-modal > div {
+  color-scheme: light;
+  color: #161212;
+}
+
+#login-modal input,
+#login-modal select,
+#login-modal textarea {
+  background-color: #ffffff;
+  color: #161212;
+}
+
+#login-modal input::placeholder,
+#login-modal textarea::placeholder {
+  color: #6b7280;
+  opacity: 1;
+}
+
+#login-modal input[type="checkbox"] {
+  background-color: #ffffff;
 }
 
 /* Editorial Preloader */
