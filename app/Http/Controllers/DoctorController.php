@@ -4,20 +4,50 @@ namespace App\Http\Controllers;
 
 use App\Models\Appointment;
 use App\Models\AuditLog;
+use App\Models\DoctorLeave;
+use App\Models\User;
 use App\Services\QueueService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class DoctorController
 {
     public function index(Request $request)
     {
-        $doctor = $request->user()->doctor()->firstOrFail();
+        $doctor = $request->user()->doctor()->with('department')->firstOrFail();
 
         return view('pages.doctor', [
             'doctor' => $doctor,
             'today' => $doctor->appointments()->with('patient', 'doctor')->whereDate('date', today())->orderBy('number')->get(),
             'upcoming' => $doctor->appointments()->with('patient', 'doctor')->whereDate('date', '>', today())
                 ->where('status', 'booked')->orderBy('date')->orderBy('number')->get(),
+        ]);
+    }
+
+    public function queueData(Request $request)
+    {
+        $doctor = $request->user()->doctor()->firstOrFail();
+        $today = $doctor->appointments()->with('patient', 'doctor')
+            ->whereDate('date', today())->orderBy('number')->get();
+
+        return response()->json([
+            'appointments' => $today->map(fn (Appointment $a) => [
+                'id' => $a->id,
+                'code' => $a->code(),
+                'patient_id' => $a->patient_id,
+                'patient_name' => $a->patient->name,
+                'patient_age' => $a->patient->birth_date?->age,
+                'patient_gender' => $a->patient->gender,
+                'status' => $a->status,
+                'label' => $a->label(),
+                'consultation_notes' => $a->consultation_notes,
+                'diagnosis' => $a->diagnosis,
+                'prescription' => $a->prescription,
+                'patient_url' => route('doctor.patient', $a->patient_id),
+                'update_url' => route('doctor.update', $a),
+                'notes_url' => route('doctor.notes', $a),
+            ]),
         ]);
     }
 
@@ -29,7 +59,13 @@ class DoctorController
             AuditLog::record("Called appointment #{$next->id}");
         }
 
-        return back()->with('ok', $next ? "Now serving {$next->code()}." : 'No patients waiting.');
+        $message = $next ? "Now serving {$next->code()}." : 'No patients waiting.';
+
+        if ($request->wantsJson()) {
+            return response()->json(['ok' => true, 'message' => $message, 'called' => $next?->code()]);
+        }
+
+        return back()->with('ok', $message);
     }
 
     public function update(Request $request, Appointment $appointment, QueueService $queue)
@@ -44,6 +80,133 @@ class DoctorController
         AuditLog::record("Appointment #{$appointment->id} set to {$status}");
         $queue->sendAlerts($appointment->doctor);
 
-        return back()->with('ok', "{$appointment->code()}: {$appointment->label()}.");
+        $message = "{$appointment->code()}: {$appointment->label()}.";
+
+        if ($request->wantsJson()) {
+            return response()->json(['ok' => true, 'message' => $message]);
+        }
+
+        return back()->with('ok', $message);
+    }
+
+    public function saveNotes(Request $request, Appointment $appointment)
+    {
+        abort_unless($appointment->doctor_id === $request->user()->doctor?->id, 403);
+
+        $data = $request->validate([
+            'consultation_notes' => 'nullable|string|max:5000',
+            'diagnosis' => 'nullable|string|max:2000',
+            'prescription' => 'nullable|string|max:5000',
+        ]);
+
+        $appointment->update($data);
+        AuditLog::record("Saved medical notes for appointment #{$appointment->id}");
+
+        return back()->with('ok', "Medical record saved for {$appointment->code()}.");
+    }
+
+    public function patientHistory(Request $request, User $user)
+    {
+        abort_unless($user->role === 'patient', 404);
+
+        $history = Appointment::with('doctor.user', 'doctor.department')
+            ->where('patient_id', $user->id)
+            ->orderByDesc('date')
+            ->orderByDesc('id')
+            ->get();
+
+        return view('pages.doctor-patient', [
+            'patient' => $user,
+            'history' => $history,
+        ]);
+    }
+
+    public function settings(Request $request)
+    {
+        $doctor = $request->user()->doctor()->with('department', 'leaves')->firstOrFail();
+
+        return view('pages.doctor-settings', [
+            'doctor' => $doctor,
+            'leaves' => $doctor->leaves()->whereDate('date', '>=', today())->orderBy('date')->get(),
+        ]);
+    }
+
+    public function saveSchedule(Request $request)
+    {
+        $doctor = $request->user()->doctor()->firstOrFail();
+
+        $data = $request->validate([
+            'work_days' => 'required|array|min:1',
+            'work_days.*' => 'integer|between:1,7',
+            'shift_start' => 'required|date_format:H:i',
+            'shift_end' => 'required|date_format:H:i|after:shift_start',
+            'minutes_per_patient' => 'required|integer|between:5,240',
+        ]);
+
+        $data['work_days'] = array_map('intval', $data['work_days']);
+        $doctor->update($data);
+        AuditLog::record("Doctor #{$doctor->id} updated own schedule");
+
+        return back()->with('ok', 'Schedule updated.');
+    }
+
+    public function addLeave(Request $request)
+    {
+        $doctor = $request->user()->doctor()->firstOrFail();
+
+        $data = $request->validate([
+            'date' => 'required|date_format:Y-m-d|after_or_equal:today',
+            'reason' => 'nullable|string|max:255',
+        ]);
+
+        $doctor->leaves()->firstOrCreate(['date' => $data['date']], ['reason' => $data['reason'] ?? null]);
+        AuditLog::record("Doctor #{$doctor->id} added leave on {$data['date']}");
+
+        return back()->with('ok', 'Leave added.');
+    }
+
+    public function deleteLeave(Request $request, DoctorLeave $leave)
+    {
+        abort_unless($leave->doctor_id === $request->user()->doctor?->id, 403);
+        $leave->delete();
+
+        return back()->with('ok', 'Leave removed.');
+    }
+
+    public function saveProfile(Request $request)
+    {
+        $user = $request->user();
+        $doctor = $user->doctor()->firstOrFail();
+
+        $data = $request->validate([
+            'name' => 'required|string|max:100',
+            'email' => ['required', 'email', Rule::unique('users')->ignore($user->id)],
+            'title' => 'nullable|string|max:50',
+            'license_number' => 'nullable|string|max:100',
+            'photo' => 'nullable|string|max:255',
+        ]);
+
+        $user->update(['name' => $data['name'], 'email' => $data['email']]);
+        $doctor->update([
+            'title' => $data['title'] ?? null,
+            'license_number' => $data['license_number'] ?? null,
+            'photo' => $data['photo'] ?? null,
+        ]);
+
+        AuditLog::record("Doctor #{$doctor->id} updated profile");
+
+        return back()->with('ok', 'Profile updated.');
+    }
+
+    public function savePassword(Request $request)
+    {
+        $data = $request->validate([
+            'current_password' => 'required|current_password',
+            'password' => 'required|min:8|confirmed',
+        ]);
+
+        $request->user()->update(['password' => Hash::make($data['password'])]);
+
+        return back()->with('ok', 'Password changed.');
     }
 }

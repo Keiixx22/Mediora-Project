@@ -40,8 +40,17 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('role:doctor')->prefix('doctor')->group(function () {
         Route::get('/', [DoctorController::class, 'index'])->name('doctor');
+        Route::get('/queue-data', [DoctorController::class, 'queueData'])->name('doctor.queue-data');
         Route::post('/next', [DoctorController::class, 'next'])->name('doctor.next');
         Route::post('/appointments/{appointment}', [DoctorController::class, 'update'])->name('doctor.update');
+        Route::post('/appointments/{appointment}/notes', [DoctorController::class, 'saveNotes'])->name('doctor.notes');
+        Route::get('/patients/{user}', [DoctorController::class, 'patientHistory'])->name('doctor.patient');
+        Route::get('/settings', [DoctorController::class, 'settings'])->name('doctor.settings');
+        Route::post('/schedule', [DoctorController::class, 'saveSchedule'])->name('doctor.schedule');
+        Route::post('/leave', [DoctorController::class, 'addLeave'])->name('doctor.leave');
+        Route::delete('/leave/{leave}', [DoctorController::class, 'deleteLeave'])->name('doctor.leave.delete');
+        Route::post('/profile', [DoctorController::class, 'saveProfile'])->name('doctor.profile');
+        Route::post('/password', [DoctorController::class, 'savePassword'])->name('doctor.password');
     });
 
     Route::middleware('role:admin,staff')->prefix('desk')->group(function () {
