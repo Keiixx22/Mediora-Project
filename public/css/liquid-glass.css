@@ -1,87 +1,87 @@
 /* ==========================================================================
    Liquid Glass (Apple-style refractive glass)
    --------------------------------------------------------------------------
-   Structure (all decorative layers are inert, content sits on top):
+   Structure — flat markup, the glass lives in two pseudo-elements:
 
      .liquid-glass
-       .liquid-glass__base    -> frosted centre + gentle refraction
-       .liquid-glass__rim     -> strong refraction + chromatic fringe on edges
-       .liquid-glass__spec    -> tint, specular rim, inner shadow ("Light")
-       .liquid-glass__content -> real UI
+       ::before  -> captures the page behind it, then bends that capture with
+                    an SVG displacement filter (real refraction, not blur)
+       ::after   -> tint + specular rim; sits on top but is never warped, so
+                    the edge stays crisp
+       .liquid-glass__content -> the real UI (links, buttons)
 
-   The refraction itself is an SVG filter (#lg-core / #lg-edge) injected by
-   public/js/liquid-glass.js, driven by these custom properties:
+   The filter is applied with `filter: url(#lg-glass)` on ::before instead of
+   `backdrop-filter: url(...)`, because Chromium only handles the latter
+   inconsistently. `backdrop-filter` still does the blur/saturation, then
+   `filter` bends the result.
 
-     --lg-light       0..1   tint / specular intensity
-     --lg-frost       px     backdrop blur amount
-     --lg-splay       px     width of the refractive edge band
-     --lg-depth       0..3   lens smoothness (how "deep" the glass reads)
+   Tuner custom properties:
+     --lg-light   0..1  tint + specular intensity
+     --lg-frost   px    backdrop blur
+     --lg-splay   px    specular rim thickness
+     --lg-depth   0..3  lens smoothness (how "thick" the glass reads)
    ========================================================================== */
 
 .liquid-glass {
-  --lg-light: 0.9;
+  --lg-light: 0.65;
   --lg-frost: 10px;
-  --lg-splay: 12px;
-  --lg-depth: 1;
+  --lg-splay: 2px;
+  --lg-depth: 1.2;
+  /* Extra area the refraction layer covers so displaced pixels at the rim
+     are sampled from real content instead of empty space. */
+  --lg-bleed: 28px;
 
   position: relative;
-  border-radius: 9999px;
+  isolation: isolate;
   overflow: hidden;
+  border-radius: 9999px;
   background: transparent;
   box-shadow:
-    0 22px 48px -28px rgba(6, 14, 28, 0.6),
-    0 2px 8px -4px rgba(6, 14, 28, 0.22);
+    0 18px 46px -28px rgba(6, 14, 28, 0.55),
+    0 1px 2px -1px rgba(6, 14, 28, 0.18);
 }
 
-.liquid-glass__layer {
+/* Bar variant: wider corners for full-width app headers. */
+.liquid-glass.liquid-glass--bar {
+  border-radius: 18px;
+  box-shadow:
+    0 12px 34px -26px rgba(6, 14, 28, 0.5),
+    0 1px 2px -1px rgba(6, 14, 28, 0.14);
+}
+
+/* ---- Refraction: bend the captured backdrop ---------------------------- */
+.liquid-glass::before {
+  content: '';
   position: absolute;
-  inset: 0;
+  inset: calc(-1 * var(--lg-bleed));
+  z-index: -1;
   border-radius: inherit;
   pointer-events: none;
-  z-index: 0;
+  isolation: isolate;
+  -webkit-backdrop-filter: blur(max(var(--lg-frost), 2px)) saturate(1.6) brightness(1.03);
+  backdrop-filter: blur(max(var(--lg-frost), 2px)) saturate(1.6) brightness(1.03);
+  -webkit-filter: url(#lg-glass);
+  filter: url(#lg-glass);
 }
 
-/* ---- Centre: frost + very subtle lens ---------------------------------- */
-.liquid-glass__base {
-  padding: var(--lg-splay);
-  -webkit-mask-image: linear-gradient(#000, #000);
-  -webkit-mask-clip: content-box;
-  mask-image: linear-gradient(#000, #000);
-  mask-clip: content-box;
-  -webkit-backdrop-filter: blur(var(--lg-frost)) saturate(1.35) brightness(1.03) url(#lg-core);
-  backdrop-filter: blur(var(--lg-frost)) saturate(1.35) brightness(1.03) url(#lg-core);
-}
-
-/* ---- Rim: the droplet. Strong warp + RGB split, edges only ------------- */
-.liquid-glass__rim {
-  padding: var(--lg-splay);
-  -webkit-mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000);
-  -webkit-mask-clip: content-box, border-box;
-  -webkit-mask-composite: xor;
-  mask-image: linear-gradient(#000, #000), linear-gradient(#000, #000);
-  mask-clip: content-box, border-box;
-  mask-composite: exclude;
-  -webkit-backdrop-filter: blur(calc(var(--lg-frost) * 0.28)) saturate(1.25) url(#lg-edge);
-  backdrop-filter: blur(calc(var(--lg-frost) * 0.28)) saturate(1.25) url(#lg-edge);
-}
-
-/* ---- Specular / tint --------------------------------------------------- */
-.liquid-glass__spec {
+/* ---- Tint + specular: crisp surface over the warped backdrop ----------- */
+.liquid-glass::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
   background:
-    radial-gradient(140% 220% at 50% -60%,
-      rgba(255, 255, 255, calc(0.55 * var(--lg-light))) 0%,
-      rgba(255, 255, 255, 0) 62%),
     linear-gradient(180deg,
-      rgba(255, 255, 255, calc(0.34 * var(--lg-light))) 0%,
+      rgba(255, 255, 255, calc(0.30 * var(--lg-light))) 0,
       rgba(255, 255, 255, calc(0.16 * var(--lg-light))) 46%,
-      rgba(255, 255, 255, calc(0.22 * var(--lg-light))) 74%,
-      rgba(255, 255, 255, calc(0.30 * var(--lg-light))) 100%);
+      rgba(255, 255, 255, calc(0.24 * var(--lg-light))) 100%);
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, calc(0.95 * var(--lg-light))),
-    inset 0 -1px 0 rgba(255, 255, 255, calc(0.5 * var(--lg-light))),
-    inset 0 0 0 1px rgba(255, 255, 255, calc(0.42 * var(--lg-light))),
-    inset 0 -12px 18px -16px rgba(255, 255, 255, calc(0.9 * var(--lg-light))),
-    inset 0 10px 22px -18px rgba(30, 50, 90, calc(0.25 * var(--lg-depth)));
+    inset 0 1px 0 rgba(255, 255, 255, calc(0.85 * var(--lg-light))),
+    inset 0 -1px 0 rgba(255, 255, 255, calc(0.32 * var(--lg-light))),
+    inset 0 0 0 1px rgba(255, 255, 255, calc(0.34 * var(--lg-light))),
+    inset 0 0 var(--lg-splay) rgba(255, 255, 255, calc(0.45 * var(--lg-light)));
 }
 
 .liquid-glass__content {
@@ -89,42 +89,46 @@
   z-index: 2;
 }
 
-/* ---- Dark theme: keep the tint neutral instead of milky ----------------- */
-html.dark-theme .liquid-glass__spec {
-  background:
-    radial-gradient(140% 220% at 50% -60%,
-      rgba(255, 255, 255, calc(0.26 * var(--lg-light))) 0%,
-      rgba(255, 255, 255, 0) 62%),
-    linear-gradient(180deg,
-      rgba(32, 34, 44, calc(0.42 * var(--lg-light))) 0%,
-      rgba(20, 22, 30, calc(0.30 * var(--lg-light))) 52%,
-      rgba(28, 30, 40, calc(0.34 * var(--lg-light))) 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, calc(0.30 * var(--lg-light))),
-    inset 0 -1px 0 rgba(255, 255, 255, calc(0.12 * var(--lg-light))),
-    inset 0 0 0 1px rgba(255, 255, 255, calc(0.14 * var(--lg-light)));
+/* ---- Over a dark section: switch to light ink -------------------------- */
+.liquid-glass.is-on-dark .liquid-glass__content {
+  color: #f4ede8;
+}
+.liquid-glass.is-on-dark .liquid-glass__content a {
+  color: rgba(255, 255, 255, 0.88);
+}
+.liquid-glass.is-on-dark .liquid-glass__content a:hover {
+  color: #b3fff3;
 }
 
-/* ---- Fallback: no SVG-filter backdrop support (e.g. Firefox) ----------- */
-@supports not ((backdrop-filter: url(#lg-edge)) or (-webkit-backdrop-filter: url(#lg-edge))) {
-  .liquid-glass__base {
-    -webkit-mask-image: none;
-    mask-image: none;
-    -webkit-backdrop-filter: blur(var(--lg-frost)) saturate(1.4) brightness(1.03);
-    backdrop-filter: blur(var(--lg-frost)) saturate(1.4) brightness(1.03);
+/* ---- Dark theme: neutral tint instead of milky white -------------------- */
+html.dark-theme .liquid-glass::after {
+  background:
+    linear-gradient(180deg,
+      rgba(255, 255, 255, calc(0.14 * var(--lg-light))) 0,
+      rgba(10, 12, 18, calc(0.10 * var(--lg-light))) 46%,
+      rgba(255, 255, 255, calc(0.10 * var(--lg-light))) 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, calc(0.34 * var(--lg-light))),
+    inset 0 -1px 0 rgba(255, 255, 255, calc(0.12 * var(--lg-light))),
+    inset 0 0 0 1px rgba(255, 255, 255, calc(0.14 * var(--lg-light))),
+    inset 0 0 var(--lg-splay) rgba(255, 255, 255, calc(0.16 * var(--lg-light)));
+}
+
+/* ---- Fallback: no SVG-filter support (e.g. Firefox) --------------------- */
+@supports not ((filter: url(#lg-glass)) or (-webkit-filter: url(#lg-glass))) {
+  .liquid-glass::before {
+    inset: 0;
+    -webkit-filter: none;
+    filter: none;
+    -webkit-backdrop-filter: blur(var(--lg-frost)) saturate(1.5) brightness(1.05);
+    backdrop-filter: blur(var(--lg-frost)) saturate(1.5) brightness(1.05);
   }
-  .liquid-glass__rim {
-    display: none;
-  }
-  .liquid-glass__spec {
+  .liquid-glass::after {
     background:
-      radial-gradient(140% 220% at 50% -60%,
-        rgba(255, 255, 255, calc(0.6 * var(--lg-light))) 0%,
-        rgba(255, 255, 255, 0) 60%),
       linear-gradient(180deg,
-        rgba(255, 255, 255, calc(0.38 * var(--lg-light))) 0%,
-        rgba(255, 255, 255, calc(0.20 * var(--lg-light))) 55%,
-        rgba(255, 255, 255, calc(0.28 * var(--lg-light))) 100%);
+        rgba(255, 255, 255, calc(0.55 * var(--lg-light))) 0,
+        rgba(255, 255, 255, calc(0.40 * var(--lg-light))) 50%,
+        rgba(255, 255, 255, calc(0.48 * var(--lg-light))) 100%);
   }
 }
 

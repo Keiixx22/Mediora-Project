@@ -7,6 +7,7 @@
     <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
     <script src="{{ asset('js/tailwind-config.js') }}"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ asset('css/liquid-glass.css') }}?v={{ filemtime(public_path('css/liquid-glass.css')) }}">
     <style type="text/tailwindcss">
         body { @apply min-h-screen bg-editorial-cream text-light-on-surface font-body antialiased; }
         h1 { @apply font-display text-headline-lg mb-6; }
@@ -21,19 +22,21 @@
     </style>
 </head>
 <body>
-<header class="bg-crisp-white border-b border-light-outline-variant">
-    <nav class="max-w-6xl mx-auto flex flex-wrap items-center gap-4 px-4 py-3 text-label-lg">
-        <a href="{{ route('landing') }}" class="font-headline text-title-md mr-auto">MEDIORA</a>
-        @auth
-            @if (auth()->user()->role === 'patient') <a href="{{ route('queue') }}">My Queue</a> <a href="{{ route('landing') }}#directory">Find Doctors</a> @endif
-            @if (auth()->user()->role === 'doctor') <a href="{{ route('doctor') }}">Today's Queue</a> @endif
-            @if (in_array(auth()->user()->role, ['admin', 'staff'])) <a href="{{ route('desk') }}">Front Desk</a> @endif
-            @if (auth()->user()->role === 'admin') <a href="{{ route('admin') }}">Manage</a> @endif
-            <form method="post" action="{{ route('logout') }}">@csrf <button class="btn-alt">Log out</button></form>
-        @else
-            <a href="{{ route('landing', ['login' => 1]) }}">Log in / Register</a>
-        @endauth
-    </nav>
+<header class="sticky top-0 z-40 px-4 pt-4 pb-2">
+    <div class="liquid-glass liquid-glass--bar max-w-6xl mx-auto" data-lg-light="0.65" data-lg-frost="8">
+        <nav class="liquid-glass__content flex flex-wrap items-center gap-4 px-5 py-3 text-label-lg">
+            <a href="{{ route('landing') }}" class="font-headline text-title-md mr-auto">MEDIORA</a>
+            @auth
+                @if (auth()->user()->role === 'patient') <a href="{{ route('queue') }}">My Queue</a> <a href="{{ route('landing') }}#directory">Find Doctors</a> @endif
+                @if (auth()->user()->role === 'doctor') <a href="{{ route('doctor') }}">Today's Queue</a> @endif
+                @if (in_array(auth()->user()->role, ['admin', 'staff'])) <a href="{{ route('desk') }}">Front Desk</a> @endif
+                @if (auth()->user()->role === 'admin') <a href="{{ route('admin') }}">Manage</a> @endif
+                <form method="post" action="{{ route('logout') }}">@csrf <button class="btn-alt">Log out</button></form>
+            @else
+                <a href="{{ route('landing', ['login' => 1]) }}">Log in / Register</a>
+            @endauth
+        </nav>
+    </div>
 </header>
 <main class="max-w-6xl mx-auto px-4 py-8">
     @if (session('ok')) <p role="status" class="card mb-4 bg-teal-tint">{{ session('ok') }}</p> @endif
@@ -41,5 +44,6 @@
     @yield('content')
 </main>
 @stack('scripts')
+<script src="{{ asset('js/liquid-glass.js') }}?v={{ filemtime(public_path('js/liquid-glass.js')) }}"></script>
 </body>
 </html>
