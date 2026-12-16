@@ -26,19 +26,7 @@
                 <td>
                     <a href="{{ route('doctor.patient', $a->patient_id) }}" class="text-light-primary hover:underline font-medium">{{ $a->patient->name }}</a>
                     @if ($a->patient->birth_date), {{ $a->patient->birth_date->age }} y, {{ $a->patient->gender }}@endif
-                    @if ($a->complaint)
-                        <details class="mt-1 text-body-md">
-                            <summary class="cursor-pointer text-light-primary hover:underline">Intake form</summary>
-                            <dl class="mt-1 grid gap-1 min-w-[240px]">
-                                <div><dt class="text-label-sm">Complaint</dt><dd class="whitespace-pre-line">{{ $a->complaint }}</dd></div>
-                                @if ($a->symptom_duration)<div><dt class="text-label-sm">Duration</dt><dd>{{ $a->symptom_duration }}</dd></div>@endif
-                                @if ($a->medical_history)<div><dt class="text-label-sm">History</dt><dd class="whitespace-pre-line">{{ $a->medical_history }}</dd></div>@endif
-                                @if ($a->allergies)<div><dt class="text-label-sm text-crimson">Allergies</dt><dd class="text-crimson">{{ $a->allergies }}</dd></div>@endif
-                                @if ($a->current_medications)<div><dt class="text-label-sm">Current medicines</dt><dd class="whitespace-pre-line">{{ $a->current_medications }}</dd></div>@endif
-                                @if ($a->patient->phone)<div><dt class="text-label-sm">Phone</dt><dd>{{ $a->patient->phone }}</dd></div>@endif
-                            </dl>
-                        </details>
-                    @endif
+                    <div>@include('pages.partials.intake', ['a' => $a])</div>
                 </td>
                 <td>{{ $a->label() }}</td>
                 <td>
@@ -58,6 +46,7 @@
                                 <textarea class="field" name="prescription" rows="2" placeholder="Medication, dosage...">{{ $a->prescription }}</textarea>
                             </label>
                             <button class="btn w-fit">Save Record</button>
+                            <p class="text-label-sm text-light-on-surface-variant">The patient receives this as a PDF by email once the visit is marked Done.</p>
                         </form>
                     </details>
                 </td>
@@ -78,14 +67,16 @@
 
 <h2>Upcoming</h2>
 <div class="card overflow-x-auto"><table>
+    <thead><tr><th>Date</th><th>Number</th><th>Patient</th><th>Intake form</th></tr></thead>
     @forelse ($upcoming as $a)
         <tr>
             <td>{{ $a->date->format('d M Y') }}</td>
             <td class="font-mono">{{ $a->code() }}</td>
             <td><a href="{{ route('doctor.patient', $a->patient_id) }}" class="text-light-primary hover:underline">{{ $a->patient->name }}</a></td>
+            <td>@include('pages.partials.intake', ['a' => $a, 'open' => true])</td>
         </tr>
     @empty
-        <tr><td>None.</td></tr>
+        <tr><td colspan="4">None.</td></tr>
     @endforelse
 </table></div>
 
@@ -149,6 +140,7 @@
                             <label class="text-label-sm">Diagnosis<input class="field" name="diagnosis" value="${esc(a.diagnosis)}"></label>
                             <label class="text-label-sm">Prescription (Resep)<textarea class="field" name="prescription" rows="2">${esc(a.prescription)}</textarea></label>
                             <button class="btn w-fit">Save Record</button>
+                            <p class="text-label-sm text-light-on-surface-variant">The patient receives this as a PDF by email once the visit is marked Done.</p>
                         </form>
                     </details>
                 </td>

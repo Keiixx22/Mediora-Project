@@ -124,6 +124,19 @@ class PatientController
             ->download("mediora-ticket-{$appointment->code()}.pdf");
     }
 
+    /** Consultation result as a PDF download (same file that is emailed). */
+    public function result(Request $request, Appointment $appointment)
+    {
+        abort_unless($appointment->patient_id === $request->user()->id, 403);
+        abort_unless($appointment->resultReady(), 404);
+
+        $appointment->load('patient', 'doctor.user', 'doctor.department');
+
+        return Pdf::loadView('pdf.result', ['a' => $appointment])
+            ->setPaper('a4', 'portrait')
+            ->download("mediora-result-{$appointment->code()}.pdf");
+    }
+
     public function cancel(Request $request, Appointment $appointment, QueueService $queue)
     {
         abort_unless($appointment->patient_id === $request->user()->id, 403);

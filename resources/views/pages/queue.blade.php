@@ -32,11 +32,24 @@
 </div>
 <h2>History</h2>
 <div class="card overflow-x-auto"><table>
-    <tr><th>Date</th><th>Number</th><th>Doctor</th><th>Status</th><th>Payment</th><th></th></tr>
+    <tr><th>Date</th><th>Number</th><th>Doctor</th><th>Status</th><th>Payment</th><th>Consultation result</th><th></th></tr>
     @foreach ($history as $a)
         <tr>
             <td>{{ $a->date->format('d M Y') }}</td><td>{{ $a->code() }}</td><td>{{ $a->doctor->user->name }}</td>
             <td>{{ $a->label() }}</td><td>{{ ucfirst($a->payment_status) }}</td>
+            <td>
+                @if ($a->resultReady())
+                    <details class="text-body-md">
+                        <summary class="cursor-pointer text-light-primary hover:underline">View result</summary>
+                        <dl class="mt-2 grid gap-2 min-w-[240px] max-w-md">
+                            @if ($a->consultation_notes)<div><dt class="text-label-sm">Consultation notes</dt><dd class="whitespace-pre-line">{{ $a->consultation_notes }}</dd></div>@endif
+                            @if ($a->diagnosis)<div><dt class="text-label-sm">Diagnosis</dt><dd class="whitespace-pre-line">{{ $a->diagnosis }}</dd></div>@endif
+                            @if ($a->prescription)<div><dt class="text-label-sm">Prescription</dt><dd class="whitespace-pre-line">{{ $a->prescription }}</dd></div>@endif
+                        </dl>
+                        <a class="btn-alt mt-2 w-fit" href="{{ route('appointment.result', $a) }}">Download PDF</a>
+                    </details>
+                @endif
+            </td>
             <td>@if ($a->cancellable())
                 <form method="post" action="{{ route('appointment.cancel', $a) }}" onsubmit="return confirm('Cancel this booking?')">@csrf <button class="btn-alt">Cancel</button></form>
             @endif</td>

@@ -75,6 +75,7 @@ class DeskController
         ]);
 
         $cancelling = $data['status'] === 'cancelled' && $appointment->status !== 'cancelled';
+        $completing = $data['status'] === 'completed' && $appointment->status !== 'completed';
         $appointment->update($data);
         AuditLog::record("Appointment #{$appointment->id}: {$data['status']}, {$data['payment_status']}");
 
@@ -82,6 +83,9 @@ class DeskController
             $queue->cancel($appointment);
         } else {
             $queue->sendAlerts($appointment->doctor);
+            if ($completing) {
+                $queue->sendResult($appointment);
+            }
         }
 
         return back()->with('ok', 'Appointment updated.');

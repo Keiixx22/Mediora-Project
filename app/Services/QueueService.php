@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Appointment;
 use App\Models\Doctor;
 use App\Models\User;
+use App\Notifications\ConsultationResult;
 use App\Notifications\QueueMessage;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -103,6 +104,20 @@ class QueueService
                 $a->update(['alerted_at' => now()]);
             }
         }
+    }
+
+    /**
+     * Email the consultation result (PDF) to the patient. Does nothing until the visit is completed
+     * and the doctor has written a record. Later edits are sent again as an "updated" result.
+     */
+    public function sendResult(Appointment $appointment): void
+    {
+        if (! $appointment->resultReady()) {
+            return;
+        }
+
+        $appointment->patient->notify(new ConsultationResult($appointment, $appointment->result_sent_at !== null));
+        $appointment->update(['result_sent_at' => now()]);
     }
 
     private function fail(string $message): never

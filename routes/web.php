@@ -37,6 +37,7 @@ Route::middleware('auth')->group(function () {
         Route::get('/appointments/{appointment}/status', [PatientController::class, 'status'])->name('appointment.status');
         Route::post('/appointments/{appointment}/cancel', [PatientController::class, 'cancel'])->name('appointment.cancel');
         Route::get('/appointments/{appointment}/ticket', [PatientController::class, 'ticket'])->name('appointment.ticket');
+        Route::get('/appointments/{appointment}/result', [PatientController::class, 'result'])->name('appointment.result');
     });
 
     Route::middleware('role:doctor')->prefix('doctor')->group(function () {

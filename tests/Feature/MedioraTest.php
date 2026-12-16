@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Appointment;
 use App\Models\Doctor;
 use App\Models\User;
+use App\Notifications\ConsultationResult;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -182,5 +183,111 @@ class MedioraTest extends TestCase
 
         $a->update(['status' => 'cancelled']);
         $this->actingAs($patient)->get("/appointments/{$a->id}/ticket")->assertNotFound();
+    }
+
+    private const RECORD = [
+        'consultation_notes' => 'Mild chest pain on exertion',
+        'diagnosis' => 'Stable angina',
+        'prescription' => 'Aspirin 80 mg once daily',
+    ];
+
+    /** Patient books today, doctor calls them in. Leaves the doctor logged in. */
+    private function startVisit(): Appointment
+    {
+        $doctor = $this->user('arya')->doctor;
+        $this->actingAs($this->user('patient'))->post("/book/{$doctor->id}", $this->form());
+        $a = Appointment::sole();
+        $this->actingAs($this->user('arya'))->post('/doctor/next');
+
+        return $a;
+    }
+
+    public function test_result_is_emailed_when_visit_is_marked_done(): void
+    {
+        $a = $this->startVisit();
+        $patient = $this->user('patient');
+
+        $this->post("/doctor/appointments/{$a->id}/notes", self::RECORD);
+        Notification::assertNotSentTo($patient, ConsultationResult::class); // visit not finished yet
+
+        $this->post("/doctor/appointments/{$a->id}", ['status' => 'completed']);
+        Notification::assertSentTo($patient, ConsultationResult::class, fn ($n) => $n->updated === false);
+        $this->assertNotNull($a->fresh()->result_sent_at);
+    }
+
+    public function test_notes_saved_after_done_are_emailed_and_later_edits_are_marked_updated(): void
+    {
+        $a = $this->startVisit();
+        $patient = $this->user('patient');
+
+        $this->post("/doctor/appointments/{$a->id}", ['status' => 'completed']);
+        Notification::assertNotSentTo($patient, ConsultationResult::class); // nothing written yet
+
+        $this->post("/doctor/appointments/{$a->id}/notes", self::RECORD);
+        Notification::assertSentToTimes($patient, ConsultationResult::class, 1);
+
+        $this->post("/doctor/appointments/{$a->id}/notes", ['diagnosis' => 'Stable angina, controlled'] + self::RECORD);
+        Notification::assertSentToTimes($patient, ConsultationResult::class, 2);
+        Notification::assertSentTo($patient, ConsultationResult::class, fn ($n) => $n->updated === true);
+    }
+
+    public function test_patient_sees_result_only_after_visit_is_done(): void
+    {
+        $a = $this->startVisit();
+        $this->post("/doctor/appointments/{$a->id}/notes", self::RECORD);
+
+        $this->actingAs($this->user('patient'))->get('/my-queue')->assertOk()->assertDontSee('Stable angina');
+
+        $this->actingAs($this->user('arya'))->post("/doctor/appointments/{$a->id}", ['status' => 'completed']);
+        $this->actingAs($this->user('patient'))->get('/my-queue')->assertOk()
+            ->assertSee('Stable angina')
+            ->assertSee('Aspirin 80 mg once daily')
+            ->assertSee("/appointments/{$a->id}/result", false);
+    }
+
+    public function test_result_pdf_download_is_private_and_needs_a_finished_visit(): void
+    {
+        $a = $this->startVisit();
+        $this->post("/doctor/appointments/{$a->id}/notes", self::RECORD);
+
+        $this->actingAs($this->user('patient'))->get("/appointments/{$a->id}/result")->assertNotFound(); // not done yet
+
+        $this->actingAs($this->user('arya'))->post("/doctor/appointments/{$a->id}", ['status' => 'completed']);
+
+        $response = $this->actingAs($this->user('patient'))->get("/appointments/{$a->id}/result")->assertOk();
+        $this->assertStringContainsString('application/pdf', $response->headers->get('content-type'));
+        $this->assertStringContainsString('mediora-result-A-001.pdf', $response->headers->get('content-disposition'));
+        $this->assertStringStartsWith('%PDF', $response->getContent());
+
+        $other = User::create(['name' => 'B', 'email' => 'b@mediora.test', 'password' => 'password']);
+        $this->actingAs($other)->get("/appointments/{$a->id}/result")->assertForbidden();
+    }
+
+    public function test_result_email_carries_the_pdf_attachment(): void
+    {
+        $a = $this->startVisit();
+        $a->update(self::RECORD + ['status' => 'completed']);
+        $patient = $this->user('patient');
+
+        $mail = (new ConsultationResult($a->fresh()))->toMail($patient);
+
+        $this->assertCount(1, $mail->rawAttachments);
+        $this->assertSame('mediora-result-A-001.pdf', $mail->rawAttachments[0]['name']);
+        $this->assertStringStartsWith('%PDF', $mail->rawAttachments[0]['data']);
+    }
+
+    public function test_doctor_sees_intake_form_of_upcoming_bookings(): void
+    {
+        $doctor = $this->user('arya')->doctor;
+        $date = collect(range(1, 14))->map(fn ($i) => today()->addDays($i))->first(fn ($d) => $doctor->worksOn($d));
+
+        $this->actingAs($this->user('patient'))->post("/book/{$doctor->id}", $this->form([
+            'date' => $date->toDateString(),
+            'allergies' => 'Penicillin',
+        ]))->assertRedirect('/my-queue');
+
+        $this->actingAs($this->user('arya'))->get('/doctor')->assertOk()
+            ->assertSee('Chest tightness when climbing stairs')
+            ->assertSee('Penicillin');
     }
 }

@@ -86,6 +86,10 @@ class DoctorController
         AuditLog::record("Appointment #{$appointment->id} set to {$status}");
         $queue->sendAlerts($appointment->doctor);
 
+        if ($status === 'completed') {
+            $queue->sendResult($appointment); // emails the PDF if the doctor already saved a record
+        }
+
         $message = "{$appointment->code()}: {$appointment->label()}.";
 
         if ($request->wantsJson()) {
@@ -95,7 +99,7 @@ class DoctorController
         return back()->with('ok', $message);
     }
 
-    public function saveNotes(Request $request, Appointment $appointment)
+    public function saveNotes(Request $request, Appointment $appointment, QueueService $queue)
     {
         abort_unless($appointment->doctor_id === $request->user()->doctor?->id, 403);
 
@@ -108,7 +112,12 @@ class DoctorController
         $appointment->update($data);
         AuditLog::record("Saved medical notes for appointment #{$appointment->id}");
 
-        return back()->with('ok', "Medical record saved for {$appointment->code()}.");
+        $emailed = $appointment->resultReady();
+        if ($emailed) {
+            $queue->sendResult($appointment);
+        }
+
+        return back()->with('ok', "Medical record saved for {$appointment->code()}.".($emailed ? ' The result was emailed to the patient.' : ''));
     }
 
     public function patientHistory(Request $request, User $user)

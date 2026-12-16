@@ -12,7 +12,7 @@ class Appointment extends Model
 
     protected function casts(): array
     {
-        return ['date' => 'date', 'walk_in' => 'boolean', 'alerted_at' => 'datetime', 'next_alerted_at' => 'datetime'];
+        return ['date' => 'date', 'walk_in' => 'boolean', 'alerted_at' => 'datetime', 'next_alerted_at' => 'datetime', 'result_sent_at' => 'datetime'];
     }
 
     public function patient()
@@ -23,6 +23,18 @@ class Appointment extends Model
     public function doctor()
     {
         return $this->belongsTo(Doctor::class);
+    }
+
+    /** Has the doctor written anything down for this visit? */
+    public function hasRecord(): bool
+    {
+        return filled($this->consultation_notes) || filled($this->diagnosis) || filled($this->prescription);
+    }
+
+    /** The result is shown to the patient (and emailed) only once the visit is done and a record exists. */
+    public function resultReady(): bool
+    {
+        return $this->status === 'completed' && $this->hasRecord();
     }
 
     /** When the doctor's consultation hours start on the appointment date (app timezone, WIB). */
