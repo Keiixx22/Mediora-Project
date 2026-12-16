@@ -16,7 +16,7 @@
 <div class="card overflow-x-auto">
     <table>
         <thead>
-            <tr><th>Date</th><th>Doctor &amp; Dept</th><th>Status</th><th>Consultation Notes</th><th>Diagnosis</th><th>Prescription</th></tr>
+            <tr><th>Date</th><th>Doctor &amp; Dept</th><th>Status</th><th>Complaint (intake)</th><th>Consultation Notes</th><th>Diagnosis</th><th>Prescription</th></tr>
         </thead>
         <tbody>
         @forelse ($history as $h)
@@ -24,12 +24,13 @@
                 <td class="whitespace-nowrap">{{ $h->date->format('d M Y') }}</td>
                 <td>{{ $h->doctor->fullName() }}<br><span class="text-label-sm text-light-on-surface-variant">{{ $h->doctor->department->name }}</span></td>
                 <td>{{ $h->label() }}</td>
+                <td class="whitespace-pre-line">{{ $h->complaint ?: '-' }}@if ($h->allergies)<br><span class="text-crimson text-label-sm">Allergies: {{ $h->allergies }}</span>@endif</td>
                 <td class="whitespace-pre-line">{{ $h->consultation_notes ?: '-' }}</td>
                 <td>{{ $h->diagnosis ?: '-' }}</td>
                 <td class="whitespace-pre-line">{{ $h->prescription ?: '-' }}</td>
             </tr>
         @empty
-            <tr><td colspan="6">No medical history found.</td></tr>
+            <tr><td colspan="7">No medical history found.</td></tr>
         @endforelse
         </tbody>
     </table>

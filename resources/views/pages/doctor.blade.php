@@ -26,6 +26,19 @@
                 <td>
                     <a href="{{ route('doctor.patient', $a->patient_id) }}" class="text-light-primary hover:underline font-medium">{{ $a->patient->name }}</a>
                     @if ($a->patient->birth_date), {{ $a->patient->birth_date->age }} y, {{ $a->patient->gender }}@endif
+                    @if ($a->complaint)
+                        <details class="mt-1 text-body-md">
+                            <summary class="cursor-pointer text-light-primary hover:underline">Intake form</summary>
+                            <dl class="mt-1 grid gap-1 min-w-[240px]">
+                                <div><dt class="text-label-sm">Complaint</dt><dd class="whitespace-pre-line">{{ $a->complaint }}</dd></div>
+                                @if ($a->symptom_duration)<div><dt class="text-label-sm">Duration</dt><dd>{{ $a->symptom_duration }}</dd></div>@endif
+                                @if ($a->medical_history)<div><dt class="text-label-sm">History</dt><dd class="whitespace-pre-line">{{ $a->medical_history }}</dd></div>@endif
+                                @if ($a->allergies)<div><dt class="text-label-sm text-crimson">Allergies</dt><dd class="text-crimson">{{ $a->allergies }}</dd></div>@endif
+                                @if ($a->current_medications)<div><dt class="text-label-sm">Current medicines</dt><dd class="whitespace-pre-line">{{ $a->current_medications }}</dd></div>@endif
+                                @if ($a->patient->phone)<div><dt class="text-label-sm">Phone</dt><dd>{{ $a->patient->phone }}</dd></div>@endif
+                            </dl>
+                        </details>
+                    @endif
                 </td>
                 <td>{{ $a->label() }}</td>
                 <td>
@@ -115,9 +128,17 @@
             if (a.status === 'in_consultation' || waiting) {
                 actions += `<button type="button" class="btn-alt js-status-btn" data-url="${a.update_url}" data-status="no_show">No-show</button>`;
             }
+            let intake = '';
+            if (a.complaint) {
+                const row = (label, val, cls = '') => val ? `<div><dt class="text-label-sm ${cls}">${label}</dt><dd class="whitespace-pre-line ${cls}">${esc(val)}</dd></div>` : '';
+                intake = `<details class="mt-1 text-body-md"><summary class="cursor-pointer text-light-primary hover:underline">Intake form</summary><dl class="mt-1 grid gap-1 min-w-[240px]">`
+                    + row('Complaint', a.complaint) + row('Duration', a.symptom_duration) + row('History', a.medical_history)
+                    + row('Allergies', a.allergies, 'text-crimson') + row('Current medicines', a.current_medications) + row('Phone', a.patient_phone)
+                    + `</dl></details>`;
+            }
             return `<tr>
                 <td class="font-mono">${esc(a.code)}</td>
-                <td><a href="${a.patient_url}" class="text-light-primary hover:underline font-medium">${esc(a.patient_name)}</a>${ageGender}</td>
+                <td><a href="${a.patient_url}" class="text-light-primary hover:underline font-medium">${esc(a.patient_name)}</a>${ageGender}${intake}</td>
                 <td>${esc(a.label)}</td>
                 <td>
                     <details class="text-body-md">

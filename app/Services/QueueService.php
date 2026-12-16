@@ -16,9 +16,9 @@ class QueueService
      * Take the next number. The doctor row is locked first, so two requests
      * for the same doctor run one after the other and cannot both take the last slot.
      */
-    public function book(Doctor $doctor, User $patient, Carbon $date, bool $walkIn = false, ?string $overrideReason = null): Appointment
+    public function book(Doctor $doctor, User $patient, Carbon $date, bool $walkIn = false, ?string $overrideReason = null, array $intake = []): Appointment
     {
-        $appointment = DB::transaction(function () use ($doctor, $patient, $date, $walkIn, $overrideReason) {
+        $appointment = DB::transaction(function () use ($doctor, $patient, $date, $walkIn, $overrideReason, $intake) {
             $doctor = Doctor::lockForUpdate()->findOrFail($doctor->id);
             $sameDay = $doctor->appointments()->whereDate('date', $date);
 
@@ -35,7 +35,7 @@ class QueueService
                 }
             }
 
-            return $doctor->appointments()->create([
+            return $doctor->appointments()->create($intake + [
                 'patient_id' => $patient->id,
                 'date' => $date->toDateString(),
                 'number' => (int) (clone $sameDay)->max('number') + 1,

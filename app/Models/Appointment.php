@@ -25,6 +25,23 @@ class Appointment extends Model
         return $this->belongsTo(Doctor::class);
     }
 
+    /** When the doctor's consultation hours start on the appointment date (app timezone, WIB). */
+    public function startsAt(): \Carbon\CarbonInterface
+    {
+        return $this->date->copy()->setTimeFromTimeString($this->doctor->shift_start);
+    }
+
+    public function endsAt(): \Carbon\CarbonInterface
+    {
+        return $this->date->copy()->setTimeFromTimeString($this->doctor->shift_end);
+    }
+
+    /** Rough time this number will be called: shift start plus one slot per person before. */
+    public function estimatedAt(): \Carbon\CarbonInterface
+    {
+        return $this->startsAt()->addMinutes(($this->number - 1) * $this->doctor->minutes_per_patient);
+    }
+
     public function code(): string
     {
         return sprintf('%s-%03d', $this->doctor->prefix, $this->number);
