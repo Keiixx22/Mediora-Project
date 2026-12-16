@@ -11,9 +11,20 @@
             <p>Now serving: <strong data-f="serving">-</strong></p>
             <p>Patients ahead: <strong data-f="ahead">{{ $a->patientsAhead() }}</strong></p>
             <p>Estimated wait: <strong data-f="wait">{{ $a->patientsAhead() * $a->doctor->minutes_per_patient }}</strong> minutes</p>
-            @if ($a->date->isToday() && $a->status !== 'in_consultation' && $a->patientsAhead() <= config('mediora.alert_threshold'))
-                <p class="mt-2 text-crimson">Your turn is near. Please head to the hospital.</p>
+            @if (in_array($a->status, \App\Models\Appointment::WAITING))
+                <div class="mt-3 rounded-lg bg-teal-tint text-teal-ink p-3" role="timer" data-countdown
+                     data-start="{{ $a->startsAt()->toIso8601String() }}"
+                     data-end="{{ $a->endsAt()->toIso8601String() }}"
+                     data-now="{{ now()->toIso8601String() }}">
+                    <p class="text-label-sm">Consultation starts {{ $a->startsAt()->format('D, d M') }} at {{ $a->doctor->shift_start }} WIB</p>
+                    <p class="font-mono text-2xl" data-cd-text>--</p>
+                </div>
             @endif
+            @if ($a->date->isToday() && $a->status !== 'in_consultation' && $a->patientsAhead() <= config('mediora.alert_threshold'))
+                {{-- Hidden until the consultation hours start; the countdown script reveals it. --}}
+                <p class="mt-2 text-crimson" data-near-msg{{ now()->gte($a->startsAt()) ? '' : ' hidden' }}>Your turn is near. Please head to the hospital.</p>
+            @endif
+            <a class="btn-alt mt-3 w-fit" href="{{ route('appointment.ticket', $a) }}">Download ticket (PDF)</a>
         </section>
     @empty
         <p>No active booking. <a class="underline" href="{{ route('landing') }}#directory">Find a doctor</a></p>
@@ -21,11 +32,24 @@
 </div>
 <h2>History</h2>
 <div class="card overflow-x-auto"><table>
-    <tr><th>Date</th><th>Number</th><th>Doctor</th><th>Status</th><th>Payment</th><th></th></tr>
+    <tr><th>Date</th><th>Number</th><th>Doctor</th><th>Status</th><th>Payment</th><th>Consultation result</th><th></th></tr>
     @foreach ($history as $a)
         <tr>
             <td>{{ $a->date->format('d M Y') }}</td><td>{{ $a->code() }}</td><td>{{ $a->doctor->user->name }}</td>
             <td>{{ $a->label() }}</td><td>{{ ucfirst($a->payment_status) }}</td>
+            <td>
+                @if ($a->resultReady())
+                    <details class="text-body-md">
+                        <summary class="cursor-pointer text-light-primary hover:underline">View result</summary>
+                        <dl class="mt-2 grid gap-2 min-w-[240px] max-w-md">
+                            @if ($a->consultation_notes)<div><dt class="text-label-sm">Consultation notes</dt><dd class="whitespace-pre-line">{{ $a->consultation_notes }}</dd></div>@endif
+                            @if ($a->diagnosis)<div><dt class="text-label-sm">Diagnosis</dt><dd class="whitespace-pre-line">{{ $a->diagnosis }}</dd></div>@endif
+                            @if ($a->prescription)<div><dt class="text-label-sm">Prescription</dt><dd class="whitespace-pre-line">{{ $a->prescription }}</dd></div>@endif
+                        </dl>
+                        <a class="btn-alt mt-2 w-fit" href="{{ route('appointment.result', $a) }}">Download PDF</a>
+                    </details>
+                @endif
+            </td>
             <td>@if ($a->cancellable())
                 <form method="post" action="{{ route('appointment.cancel', $a) }}" onsubmit="return confirm('Cancel this booking?')">@csrf <button class="btn-alt">Cancel</button></form>
             @endif</td>
@@ -43,8 +67,39 @@
         if (!res.ok) return;
         const data = await res.json();
         card.querySelectorAll('[data-f]').forEach((el) => { el.textContent = data[el.dataset.f]; });
+        // Once the doctor has called this patient (or the booking ended) the countdown no longer applies.
+        const cd = card.querySelector('[data-countdown]');
+        if (cd) cd.hidden = !['booked', 'checked_in'].includes(data.state);
     });
     refresh();
     setInterval(refresh, 15000);
+
+    // Countdown to the doctor's start time. It runs on the server clock, so a wrong clock on the phone does not matter.
+    const pad = (n) => String(n).padStart(2, '0');
+    const countdowns = document.querySelectorAll('[data-countdown]');
+    countdowns.forEach((el) => { el.dataset.offset = Date.parse(el.dataset.now) - Date.now(); });
+    const tick = () => countdowns.forEach((el) => {
+        const now = Date.now() + Number(el.dataset.offset);
+        const start = Date.parse(el.dataset.start);
+        const end = Date.parse(el.dataset.end);
+        const text = el.querySelector('[data-cd-text]');
+        const before = now < start;
+        text.classList.toggle('text-2xl', before);
+        text.classList.toggle('text-body-md', !before);
+
+        if (before) {
+            let s = Math.floor((start - now) / 1000);
+            const d = Math.floor(s / 86400); s %= 86400;
+            const h = Math.floor(s / 3600); s %= 3600;
+            const m = Math.floor(s / 60); s %= 60;
+            text.textContent = (d ? d + 'd ' : '') + pad(h) + 'h ' + pad(m) + 'm ' + pad(s) + 's';
+        } else {
+            text.textContent = now < end ? 'Consultation hours have started.' : 'Consultation hours have ended.';
+            const near = el.closest('section').querySelector('[data-near-msg]');
+            if (near) near.hidden = false;
+        }
+    });
+    tick();
+    setInterval(tick, 1000);
 </script>
 @endpush

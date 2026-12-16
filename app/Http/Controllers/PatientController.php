@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\Appointment;
 use App\Models\Department;
 use App\Models\Doctor;
 use App\Services\QueueService;
+use App\Support\Phone;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
 
 class PatientController
 {
@@ -31,19 +34,50 @@ class PatientController
 
     public function confirm(Doctor $doctor)
     {
-        return view('pages.book', ['doctor' => $doctor, 'date' => $doctor->nextAvailableDate()]);
+        return view('pages.book', [
+            'doctor' => $doctor,
+            'date' => $doctor->nextAvailableDate(),
+            'patient' => auth()->user(),
+        ]);
     }
 
     public function book(Request $request, Doctor $doctor, QueueService $queue)
     {
-        $data = $request->validate(['date' => 'required|date_format:Y-m-d|after_or_equal:today|before:+60 days']);
+        if ($request->filled('phone')) {
+            $request->merge(['phone' => Phone::normalize($request->input('phone'))]);
+        }
+
+        $data = $request->validate([
+            'date' => 'required|date_format:Y-m-d|after_or_equal:today|before:+60 days',
+            // Contact details: prefilled from the account, saved back to it below.
+            'phone' => ['required', 'regex:/^62[0-9]{8,13}$/', Rule::unique('users', 'phone')->ignore($request->user()->id)],
+            'address' => 'required|string|max:500',
+            // Intake form for the doctor.
+            'complaint' => 'required|string|min:5|max:2000',
+            'symptom_duration' => 'nullable|string|max:50',
+            'medical_history' => 'nullable|string|max:2000',
+            'allergies' => 'nullable|string|max:255',
+            'current_medications' => 'nullable|string|max:2000',
+        ], [
+            'phone.regex' => 'Enter a valid Indonesian phone number, e.g. 0812xxxxxxx.',
+            'complaint.required' => 'Please describe the symptoms you are feeling.',
+        ]);
         $date = Carbon::parse($data['date']);
 
         if ($date->isToday() && now()->format('H:i') >= $doctor->shift_end) {
             return back()->withErrors(['booking' => 'The shift for today has ended.']);
         }
 
-        $appointment = $queue->book($doctor, $request->user(), $date);
+        $appointment = $queue->book($doctor, $request->user(), $date, intake: [
+            'complaint' => $data['complaint'],
+            'symptom_duration' => $data['symptom_duration'] ?? null,
+            'medical_history' => $data['medical_history'] ?? null,
+            'allergies' => $data['allergies'] ?? null,
+            'current_medications' => $data['current_medications'] ?? null,
+        ]);
+
+        // Keep the account in sync with what the patient just confirmed.
+        $request->user()->update(['phone' => $data['phone'], 'address' => $data['address']]);
 
         return redirect()->route('queue')->with('ok', "Booked. Your number is {$appointment->code()}.");
     }
@@ -70,10 +104,37 @@ class PatientController
 
         return response()->json([
             'status' => $appointment->label(),
+            'state' => $appointment->status,
             'serving' => $isToday && $serving ? $serving->code() : '-',
             'ahead' => $ahead,
             'wait' => $ahead * $appointment->doctor->minutes_per_patient,
         ]);
+    }
+
+    /** Printable queue ticket as a PDF download. */
+    public function ticket(Request $request, Appointment $appointment)
+    {
+        abort_unless($appointment->patient_id === $request->user()->id, 403);
+        abort_if($appointment->status === 'cancelled', 404);
+
+        $appointment->load('patient', 'doctor.user', 'doctor.department');
+
+        return Pdf::loadView('pdf.ticket', ['a' => $appointment])
+            ->setPaper('a5', 'portrait')
+            ->download("mediora-ticket-{$appointment->code()}.pdf");
+    }
+
+    /** Consultation result as a PDF download (same file that is emailed). */
+    public function result(Request $request, Appointment $appointment)
+    {
+        abort_unless($appointment->patient_id === $request->user()->id, 403);
+        abort_unless($appointment->resultReady(), 404);
+
+        $appointment->load('patient', 'doctor.user', 'doctor.department');
+
+        return Pdf::loadView('pdf.result', ['a' => $appointment])
+            ->setPaper('a4', 'portrait')
+            ->download("mediora-result-{$appointment->code()}.pdf");
     }
 
     public function cancel(Request $request, Appointment $appointment, QueueService $queue)

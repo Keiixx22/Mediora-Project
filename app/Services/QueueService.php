@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Appointment;
 use App\Models\Doctor;
 use App\Models\User;
+use App\Notifications\ConsultationResult;
 use App\Notifications\QueueMessage;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -16,9 +17,9 @@ class QueueService
      * Take the next number. The doctor row is locked first, so two requests
      * for the same doctor run one after the other and cannot both take the last slot.
      */
-    public function book(Doctor $doctor, User $patient, Carbon $date, bool $walkIn = false, ?string $overrideReason = null): Appointment
+    public function book(Doctor $doctor, User $patient, Carbon $date, bool $walkIn = false, ?string $overrideReason = null, array $intake = []): Appointment
     {
-        $appointment = DB::transaction(function () use ($doctor, $patient, $date, $walkIn, $overrideReason) {
+        $appointment = DB::transaction(function () use ($doctor, $patient, $date, $walkIn, $overrideReason, $intake) {
             $doctor = Doctor::lockForUpdate()->findOrFail($doctor->id);
             $sameDay = $doctor->appointments()->whereDate('date', $date);
 
@@ -35,7 +36,7 @@ class QueueService
                 }
             }
 
-            return $doctor->appointments()->create([
+            return $doctor->appointments()->create($intake + [
                 'patient_id' => $patient->id,
                 'date' => $date->toDateString(),
                 'number' => (int) (clone $sameDay)->max('number') + 1,
@@ -103,6 +104,20 @@ class QueueService
                 $a->update(['alerted_at' => now()]);
             }
         }
+    }
+
+    /**
+     * Email the consultation result (PDF) to the patient. Does nothing until the visit is completed
+     * and the doctor has written a record. Later edits are sent again as an "updated" result.
+     */
+    public function sendResult(Appointment $appointment): void
+    {
+        if (! $appointment->resultReady()) {
+            return;
+        }
+
+        $appointment->patient->notify(new ConsultationResult($appointment, $appointment->result_sent_at !== null));
+        $appointment->update(['result_sent_at' => now()]);
     }
 
     private function fail(string $message): never

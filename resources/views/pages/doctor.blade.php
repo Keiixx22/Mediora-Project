@@ -26,6 +26,7 @@
                 <td>
                     <a href="{{ route('doctor.patient', $a->patient_id) }}" class="text-light-primary hover:underline font-medium">{{ $a->patient->name }}</a>
                     @if ($a->patient->birth_date), {{ $a->patient->birth_date->age }} y, {{ $a->patient->gender }}@endif
+                    <div>@include('pages.partials.intake', ['a' => $a])</div>
                 </td>
                 <td>{{ $a->label() }}</td>
                 <td>
@@ -45,6 +46,7 @@
                                 <textarea class="field" name="prescription" rows="2" placeholder="Medication, dosage...">{{ $a->prescription }}</textarea>
                             </label>
                             <button class="btn w-fit">Save Record</button>
+                            <p class="text-label-sm text-light-on-surface-variant">The patient receives this as a PDF by email once the visit is marked Done.</p>
                         </form>
                     </details>
                 </td>
@@ -65,14 +67,16 @@
 
 <h2>Upcoming</h2>
 <div class="card overflow-x-auto"><table>
+    <thead><tr><th>Date</th><th>Number</th><th>Patient</th><th>Intake form</th></tr></thead>
     @forelse ($upcoming as $a)
         <tr>
             <td>{{ $a->date->format('d M Y') }}</td>
             <td class="font-mono">{{ $a->code() }}</td>
             <td><a href="{{ route('doctor.patient', $a->patient_id) }}" class="text-light-primary hover:underline">{{ $a->patient->name }}</a></td>
+            <td>@include('pages.partials.intake', ['a' => $a, 'open' => true])</td>
         </tr>
     @empty
-        <tr><td>None.</td></tr>
+        <tr><td colspan="4">None.</td></tr>
     @endforelse
 </table></div>
 
@@ -115,9 +119,17 @@
             if (a.status === 'in_consultation' || waiting) {
                 actions += `<button type="button" class="btn-alt js-status-btn" data-url="${a.update_url}" data-status="no_show">No-show</button>`;
             }
+            let intake = '';
+            if (a.complaint) {
+                const row = (label, val, cls = '') => val ? `<div><dt class="text-label-sm ${cls}">${label}</dt><dd class="whitespace-pre-line ${cls}">${esc(val)}</dd></div>` : '';
+                intake = `<details class="mt-1 text-body-md"><summary class="cursor-pointer text-light-primary hover:underline">Intake form</summary><dl class="mt-1 grid gap-1 min-w-[240px]">`
+                    + row('Complaint', a.complaint) + row('Duration', a.symptom_duration) + row('History', a.medical_history)
+                    + row('Allergies', a.allergies, 'text-crimson') + row('Current medicines', a.current_medications) + row('Phone', a.patient_phone)
+                    + `</dl></details>`;
+            }
             return `<tr>
                 <td class="font-mono">${esc(a.code)}</td>
-                <td><a href="${a.patient_url}" class="text-light-primary hover:underline font-medium">${esc(a.patient_name)}</a>${ageGender}</td>
+                <td><a href="${a.patient_url}" class="text-light-primary hover:underline font-medium">${esc(a.patient_name)}</a>${ageGender}${intake}</td>
                 <td>${esc(a.label)}</td>
                 <td>
                     <details class="text-body-md">
@@ -128,6 +140,7 @@
                             <label class="text-label-sm">Diagnosis<input class="field" name="diagnosis" value="${esc(a.diagnosis)}"></label>
                             <label class="text-label-sm">Prescription (Resep)<textarea class="field" name="prescription" rows="2">${esc(a.prescription)}</textarea></label>
                             <button class="btn w-fit">Save Record</button>
+                            <p class="text-label-sm text-light-on-surface-variant">The patient receives this as a PDF by email once the visit is marked Done.</p>
                         </form>
                     </details>
                 </td>

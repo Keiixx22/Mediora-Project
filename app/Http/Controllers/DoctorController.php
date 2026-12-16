@@ -39,6 +39,12 @@ class DoctorController
                 'patient_name' => $a->patient->name,
                 'patient_age' => $a->patient->birth_date?->age,
                 'patient_gender' => $a->patient->gender,
+                'patient_phone' => $a->patient->phone,
+                'complaint' => $a->complaint,
+                'symptom_duration' => $a->symptom_duration,
+                'medical_history' => $a->medical_history,
+                'allergies' => $a->allergies,
+                'current_medications' => $a->current_medications,
                 'status' => $a->status,
                 'label' => $a->label(),
                 'consultation_notes' => $a->consultation_notes,
@@ -80,6 +86,10 @@ class DoctorController
         AuditLog::record("Appointment #{$appointment->id} set to {$status}");
         $queue->sendAlerts($appointment->doctor);
 
+        if ($status === 'completed') {
+            $queue->sendResult($appointment); // emails the PDF if the doctor already saved a record
+        }
+
         $message = "{$appointment->code()}: {$appointment->label()}.";
 
         if ($request->wantsJson()) {
@@ -89,7 +99,7 @@ class DoctorController
         return back()->with('ok', $message);
     }
 
-    public function saveNotes(Request $request, Appointment $appointment)
+    public function saveNotes(Request $request, Appointment $appointment, QueueService $queue)
     {
         abort_unless($appointment->doctor_id === $request->user()->doctor?->id, 403);
 
@@ -102,7 +112,12 @@ class DoctorController
         $appointment->update($data);
         AuditLog::record("Saved medical notes for appointment #{$appointment->id}");
 
-        return back()->with('ok', "Medical record saved for {$appointment->code()}.");
+        $emailed = $appointment->resultReady();
+        if ($emailed) {
+            $queue->sendResult($appointment);
+        }
+
+        return back()->with('ok', "Medical record saved for {$appointment->code()}.".($emailed ? ' The result was emailed to the patient.' : ''));
     }
 
     public function patientHistory(Request $request, User $user)
