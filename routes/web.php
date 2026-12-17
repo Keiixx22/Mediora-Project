@@ -5,6 +5,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DeskController;
 use App\Http\Controllers\DoctorController;
 use App\Http\Controllers\PatientController;
+use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PatientController::class, 'landing'])->name('landing');
@@ -31,6 +32,11 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     Route::middleware('role:patient')->group(function () {
+        Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
+        Route::post('/profile', [ProfileController::class, 'update'])->name('profile.update');
+        Route::post('/profile/avatar', [ProfileController::class, 'updateAvatar'])->name('profile.avatar');
+        Route::delete('/profile/avatar', [ProfileController::class, 'deleteAvatar'])->name('profile.avatar.delete');
+        Route::post('/profile/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
         Route::get('/my-queue', [PatientController::class, 'queue'])->name('queue');
         Route::get('/book/{doctor}', [PatientController::class, 'confirm'])->name('book');
         Route::post('/book/{doctor}', [PatientController::class, 'book']);

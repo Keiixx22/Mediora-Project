@@ -93,6 +93,15 @@
         </a>
         @auth
         <a href="{{ url('/home') }}" class="hidden sm:inline px-2 font-label text-label-sm text-light-primary hover:underline whitespace-nowrap"><span data-design-text-token="label-sm">Dashboard</span></a>
+        @if (auth()->user()->role === 'patient')
+        <a href="{{ route('profile') }}" title="Edit profile" aria-label="Edit profile" class="inline-flex shrink-0 items-center justify-center w-9 h-9 rounded-full overflow-hidden border border-light-outline-variant bg-crisp-white text-light-on-surface-variant hover:text-light-primary hover:border-light-primary transition-colors duration-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary">
+          @if (auth()->user()->avatarUrl())
+            <img src="{{ auth()->user()->avatarUrl() }}" alt="" class="w-full h-full object-cover">
+          @else
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+          @endif
+        </a>
+        @endif
         <span class="hidden sm:inline px-2 font-label text-label-sm text-light-on-surface-variant whitespace-nowrap max-w-[10rem] truncate" title="{{ auth()->user()->name }}">
           <span data-design-text-token="label-sm">{{ auth()->user()->name }}</span>
         </span>
