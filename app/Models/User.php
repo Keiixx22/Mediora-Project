@@ -17,6 +17,7 @@ class User extends Authenticatable
         'address',
         'phone',
         'email',
+        'avatar',
         'password',
     ];
 
@@ -38,6 +39,20 @@ class User extends Authenticatable
     public function appointments()
     {
         return $this->hasMany(Appointment::class, 'patient_id');
+    }
+
+    /** Public URL of the profile picture, or null when none was uploaded. */
+    public function avatarUrl(): ?string
+    {
+        return $this->avatar ? asset($this->avatar) : null;
+    }
+
+    public function initials(): string
+    {
+        return collect(preg_split('/\s+/', trim($this->name)))
+            ->filter()->take(2)
+            ->map(fn ($w) => mb_strtoupper(mb_substr($w, 0, 1)))
+            ->implode('');
     }
 
     public function homeRoute(): string

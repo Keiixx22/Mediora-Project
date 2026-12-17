@@ -31,6 +31,16 @@
                 @if (auth()->user()->role === 'doctor') <a href="{{ route('doctor') }}">Today's Queue</a> @endif
                 @if (in_array(auth()->user()->role, ['admin', 'staff'])) <a href="{{ route('desk') }}">Front Desk</a> @endif
                 @if (auth()->user()->role === 'admin') <a href="{{ route('admin') }}">Manage</a> @endif
+                @if (auth()->user()->role === 'patient')
+                    <a href="{{ route('profile') }}" title="Edit profile" aria-label="Edit profile"
+                       class="inline-flex items-center justify-center w-9 h-9 rounded-full overflow-hidden border border-light-outline-variant bg-crisp-white text-light-on-surface hover:border-light-primary {{ request()->routeIs('profile') ? 'ring-2 ring-light-primary' : '' }}">
+                        @if (auth()->user()->avatarUrl())
+                            <img src="{{ auth()->user()->avatarUrl() }}" alt="" class="w-full h-full object-cover">
+                        @else
+                            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+                        @endif
+                    </a>
+                @endif
                 <form method="post" action="{{ route('logout') }}">@csrf <button class="btn-alt">Log out</button></form>
             @else
                 <a href="{{ route('landing', ['login' => 1]) }}">Log in / Register</a>
