@@ -1,63 +1,94 @@
 # MEDIORA
 
-Smart hospital queue and doctor booking. Laravel 12, Blade.
-Hospital queue and doctor booking. Laravel 12, Blade, MySQL. Class project: do not store real patient data.
+Sistem antrean dan booking dokter rumah sakit. Dibuat dengan Laravel 12, Blade, dan SQLite.
+Proyek kelas. Jangan simpan data pasien asli.
 
-## Run it
-## Run with Lerd
+## Kebutuhan
 
-Needs PHP 8.2+, Composer and an internet connection.
-    lerd service start mysql
-    composer install
-    cp .env.example .env
-    php artisan key:generate
-    lerd env                      # creates the database; check DB_* in .env afterwards
-    php artisan migrate --seed
-    lerd link
+- PHP 8.2 atau lebih baru, dengan ekstensi `pdo_sqlite`
+- Composer
+- Git
+- Laragon (Windows) atau Lerd (Linux), atau cukup `php artisan serve`
 
-    composer run setup
-    php artisan serve
-Emails and alerts are queued. Keep this running in a second terminal:
+## Instalasi
 
-Open http://localhost:8000
-    php artisan queue:work
+```bash
+git clone https://github.com/Keiixx22/Mediora-Project
+cd Mediora-Project
+composer install
+cp .env.example .env          # Windows: copy .env.example .env
+php artisan key:generate
+touch database/database.sqlite   # Windows: type nul > database\database.sqlite
+php artisan migrate --seed
+```
 
-If `composer run setup` fails, run these one by one:
-Emails are written to storage/logs/laravel.log. To see them in Mailpit instead, start Lerd's mailpit
-service, set MAIL_MAILER=smtp in .env and open http://127.0.0.1:8025.
+Di `.env`, pastikan:
 
-    composer install
-    cp .env.example .env      (Windows: copy .env.example .env)
-    php artisan key:generate
-## Demo accounts (password: password)
+```dotenv
+DB_CONNECTION=sqlite
+# DB_DATABASE=  (kosongkan, atau isi path absolut ke database.sqlite)
+```
 
-| Role | Email |
+## Menjalankan
+
+Buka dua terminal di folder project.
+
+Terminal 1, server:
+
+```bash
+php artisan serve
+```
+
+Buka `http://127.0.0.1:8000`.
+
+Terminal 2, antrean email (wajib, supaya email terkirim):
+
+```bash
+php artisan queue:work
+```
+
+Dengan Laragon, cukup Start All lalu buka `http://mediora-project.test`. Dengan Lerd, jalankan `lerd link` lalu buka `https://mediora-project.test`.
+
+## Email
+
+Email belum dikirim ke luar. Isinya ditulis ke `storage/logs/laravel.log`. Ubah `MAIL_MAILER` jika ingin memakai SMTP atau Mailpit.
+
+## Akun demo
+
+Akun dibuat oleh `database/seeders/DatabaseSeeder.php`. Lihat file itu untuk email dan password-nya.
+
+| Peran | Keterangan |
 | --- | --- |
-| Admin | admin@mediora.test |
-| Staff | staff@mediora.test |
-| Patient | patient@mediora.test |
-| Doctor | nadia@, hendrik@, clarissa@, arya@mediora.test |
+| Admin | Kelola dokter, poli, jadwal, dan pasien |
+| Staff | Front desk: walk-in dan pembayaran tunai |
+| Dokter | Panggil antrean dan tandai selesai |
+| Pasien | Daftar, booking, lihat antrean |
 
-## Pages
-## Tests
+## Halaman
 
-| URL | Screen | View |
-| --- | --- | --- |
-| / | Landing, doctor directory, booking | resources/views/pages/landing.blade.php |
-| /my-queue | Patient live queue | resources/views/pages/queue.blade.php |
-| /doctor | Doctor queue console | resources/views/pages/doctor.blade.php |
-| /admin | Admin dashboard | resources/views/pages/admin.blade.php |
-    php artisan test
+| URL | Keterangan |
+| --- | --- |
+| `/` | Landing, daftar dokter, login dan register |
+| `/my-queue` | Antrean pasien (pasien) |
+| `/doctor` | Konsol dokter |
+| `/desk` | Front desk (staff dan admin) |
+| `/admin` | Kelola data (admin) |
 
-Styles are in public/css, scripts in public/js. No npm build step.
-## Not built (from the PRD)
+## Tes
 
-## Limits
-WhatsApp alerts, real payment gateway and 15-minute payment hold (payment is simulated),
-email verification, password reset, day-before reminder, PDF receipt, bulk reschedule,
-alert threshold in the admin UI (set QUEUE_ALERT_THRESHOLD in .env).
+```bash
+php artisan test
+```
 
-- Front end only: no database or login. Queue, booking and dashboard data are simulated in the browser and reset on reload.
-- /doctor and /admin are open to anyone. Add authentication before putting this online.
-- Tailwind, fonts and images load from external servers. The images use Google-hosted links from the original design that may stop working; replace them with files in public/images.
-Differences: timestamps are stored in WIB, not UTC. Stack is Laravel, not the PRD's suggested Next.js.
+## Belum dibuat
+
+- Pembayaran sungguhan, sementara pembayaran hanya simulasi
+- Notifikasi WhatsApp
+- Verifikasi email dan reset password
+- Pengingat H-1 dan kwitansi PDF
+- Pindah jadwal massal
+
+## Catatan
+
+- `.env` dan `database/database.sqlite` tidak ikut di Git. Setiap device punya database sendiri.
+- Setelah `git pull`, jalankan `php artisan migrate` jika ada migrasi baru.
