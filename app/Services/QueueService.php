@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\SendWhatsAppAlert;
 use App\Models\Appointment;
 use App\Models\Doctor;
 use App\Models\User;
@@ -83,6 +84,7 @@ class QueueService
             ]);
         });
 
+        SendWhatsAppAlert::enqueue($appointment, 'confirmed');
         $patient->notify(new QueueMessage('Booking confirmed',
             "Your queue number is {$appointment->code()} on {$appointment->date->format('d M Y')}."));
         $this->sendAlerts($appointment->doctor);
@@ -96,6 +98,7 @@ class QueueService
             'status' => 'cancelled',
             'payment_status' => $appointment->payment_status === 'paid' ? 'refunded' : $appointment->payment_status,
         ]);
+        SendWhatsAppAlert::enqueue($appointment, 'cancelled');
         $appointment->patient->notify(new QueueMessage('Booking cancelled', "Queue number {$appointment->code()} was cancelled."));
         $this->sendAlerts($appointment->doctor);
     }
@@ -116,30 +119,45 @@ class QueueService
             return $next;
         });
 
+        if ($next) {
+            SendWhatsAppAlert::enqueue($next, 'called');
+        }
         $this->sendAlerts($doctor);
 
         return $next;
     }
 
-    /** Email patients who are close to their turn. Each alert is sent once. */
+    /** Notify patients who are close to their turn. */
     public function sendAlerts(Doctor $doctor): void
     {
         $today = $doctor->appointments()->whereDate('date', today());
         $serving = (clone $today)->where('status', 'in_consultation')->count();
         $threshold = config('mediora.alert_threshold');
+        $limit = filled(config('mediora.fonnte_token')) ? max($threshold, SendWhatsAppAlert::NEAR_THRESHOLD) : $threshold;
         // The first person always gets the next-up alert, even with a zero threshold.
         $waiting = $today->with('patient')->whereIn('status', Appointment::WAITING)
-            ->orderBy('number')->limit(max(1, $threshold - $serving + 1))->get();
+            ->orderBy('number')->limit(max(1, $limit - $serving + 1))->get();
 
         foreach ($waiting as $index => $a) {
             $ahead = $index + $serving;
 
             if ($index === 0 && ! $a->next_alerted_at) {
+                if (! Appointment::whereKey($a->id)->whereNull('next_alerted_at')
+                    ->update(['next_alerted_at' => now(), 'alerted_at' => $a->alerted_at ?? now()])) {
+                    continue;
+                }
+                SendWhatsAppAlert::enqueue($a, 'next');
                 $a->patient->notify(new QueueMessage("You're next", "Queue number {$a->code()}: please be ready."));
-                $a->update(['next_alerted_at' => now(), 'alerted_at' => $a->alerted_at ?? now()]);
             } elseif ($ahead <= $threshold && ! $a->alerted_at) {
                 $a->patient->notify(new QueueMessage('Your turn is near', "Queue number {$a->code()}: {$ahead} patients ahead of you."));
                 $a->update(['alerted_at' => now()]);
+            }
+
+            if ($index > 0 && $ahead <= SendWhatsAppAlert::NEAR_THRESHOLD && $a->whatsapp_phone
+                && ! $a->whatsapp_near_at && filled(config('mediora.fonnte_token'))
+                && Appointment::whereKey($a->id)->whereNull('whatsapp_near_at')->whereNull('next_alerted_at')
+                    ->update(['whatsapp_near_at' => now()])) {
+                SendWhatsAppAlert::enqueue($a, 'near');
             }
         }
     }
