@@ -4,13 +4,14 @@
 <h1>My Queue</h1>
 <div class="grid gap-4 md:grid-cols-2">
     @forelse ($active as $a)
+        @php($position = $positions[$a->id])
         <section class="card" data-status-url="{{ route('appointment.status', $a) }}">
             <p>{{ $a->doctor->user->name }}, {{ $a->date->format('d M Y') }}</p>
             <p class="font-mono text-mono-xl">{{ $a->code() }}</p>
             <p>Status: <strong data-f="status">{{ $a->label() }}</strong></p>
-            <p>Now serving: <strong data-f="serving">-</strong></p>
-            <p>Patients ahead: <strong data-f="ahead">{{ $a->patientsAhead() }}</strong></p>
-            <p>Estimated wait: <strong data-f="wait">{{ $a->patientsAhead() * $a->doctor->minutes_per_patient }}</strong> minutes</p>
+            <p>Now serving: <strong data-f="serving">{{ $position['serving'] }}</strong></p>
+            <p>Patients ahead: <strong data-f="ahead">{{ $position['ahead'] }}</strong></p>
+            <p>Estimated wait: <strong data-f="wait">{{ $position['wait'] }}</strong> minutes</p>
             @if (in_array($a->status, \App\Models\Appointment::WAITING))
                 <div class="mt-3 rounded-lg bg-teal-tint text-teal-ink p-3" role="timer" data-countdown
                      data-start="{{ $a->startsAt()->toIso8601String() }}"
@@ -20,7 +21,7 @@
                     <p class="font-mono text-2xl" data-cd-text>--</p>
                 </div>
             @endif
-            @if ($a->date->isToday() && $a->status !== 'in_consultation' && $a->patientsAhead() <= config('mediora.alert_threshold'))
+            @if ($a->date->isToday() && $a->status !== 'in_consultation' && $position['ahead'] <= config('mediora.alert_threshold'))
                 {{-- Hidden until the consultation hours start; the countdown script reveals it. --}}
                 <p class="mt-2 text-crimson" data-near-msg{{ now()->gte($a->startsAt()) ? '' : ' hidden' }}>Your turn is near. Please head to the hospital.</p>
             @endif
@@ -71,8 +72,10 @@
         const cd = card.querySelector('[data-countdown]');
         if (cd) cd.hidden = !['booked', 'checked_in'].includes(data.state);
     });
-    refresh();
-    setInterval(refresh, 15000);
+    if (cards.length) {
+        setInterval(() => { if (!document.hidden) refresh(); }, 15000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
+    }
 
     // Countdown to the doctor's start time. It runs on the server clock, so a wrong clock on the phone does not matter.
     const pad = (n) => String(n).padStart(2, '0');
@@ -100,6 +103,6 @@
         }
     });
     tick();
-    setInterval(tick, 1000);
+    if (countdowns.length) setInterval(tick, 1000);
 </script>
 @endpush

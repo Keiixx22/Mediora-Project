@@ -28,12 +28,17 @@ class Doctor extends Model
 
     public function appointments()
     {
-        return $this->hasMany(Appointment::class);
+        return $this->hasMany(Appointment::class)->chaperone('doctor');
     }
 
     public function leaves()
     {
         return $this->hasMany(DoctorLeave::class);
+    }
+
+    public function queueCode(int $number): string
+    {
+        return sprintf('%s-%03d', $this->prefix, $number);
     }
 
     public function capacity(): int
@@ -57,11 +62,7 @@ class Doctor extends Model
 
     public function initials(): string
     {
-        return collect(explode(' ', $this->user?->name ?? 'DR'))
-            ->filter()
-            ->take(2)
-            ->map(fn ($part) => mb_strtoupper(mb_substr($part, 0, 1)))
-            ->join('');
+        return $this->user?->initials() ?? 'D';
     }
 
     public function worksOn(Carbon $date): bool
@@ -78,14 +79,26 @@ class Doctor extends Model
     /** First working day within 60 days that still has room. */
     public function nextAvailableDate(): ?Carbon
     {
-        for ($i = 0; $i < 60; $i++) {
-            $date = today()->addDays($i);
+        $today = today();
+        $start = now()->format('H:i') >= $this->shift_end ? 1 : 0;
+        $from = $today->copy()->addDays($start)->toDateString();
+        $until = $today->copy()->addDays(60)->toDateString();
+        $days = array_map('intval', $this->work_days);
+        $capacity = $this->capacity();
 
-            if ($i === 0 && now()->format('H:i') >= $this->shift_end) {
-                continue;
-            }
+        // Fetch the whole window once, including SQLite dates stored with a time.
+        $leave = $this->leaves()->where('date', '>=', $from)->where('date', '<', $until)
+            ->pluck('date')->mapWithKeys(fn ($day) => [$day->toDateString() => true]);
+        $bookings = $this->appointments()->where('date', '>=', $from)->where('date', '<', $until)
+            ->where('status', '!=', 'cancelled')
+            ->selectRaw('DATE(date) as visit_day, COUNT(*) as booked')
+            ->groupBy('visit_day')->pluck('booked', 'visit_day');
 
-            if ($this->worksOn($date) && ! $this->isFull($date)) {
+        for ($i = $start; $i < 60; $i++) {
+            $date = $today->copy()->addDays($i);
+            $day = $date->toDateString();
+            if (in_array($date->dayOfWeekIso, $days, true) && ! $leave->has($day)
+                && $bookings->get($day, 0) < $capacity) {
                 return $date;
             }
         }

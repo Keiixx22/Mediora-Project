@@ -2,8 +2,19 @@
 
 namespace App\Support;
 
+use Illuminate\Http\Request;
+
 class Phone
 {
+    public const RULE = 'regex:/^62[0-9]{8,13}$/';
+
+    public static function normalizeInput(Request $request): void
+    {
+        if ($request->filled('phone') && is_string($request->input('phone'))) {
+            $request->merge(['phone' => self::normalize($request->input('phone'))]);
+        }
+    }
+
     /**
      * Normalise an Indonesian phone number to the "62xxxxxxxxxx" format
      * so 0812…, +62 812… and 62812… are all treated as the same number.

@@ -16,11 +16,12 @@ class DoctorController
     public function index(Request $request)
     {
         $doctor = $request->user()->doctor()->with('department')->firstOrFail();
+        $doctor->setRelation('user', $request->user());
 
         return view('pages.doctor', [
             'doctor' => $doctor,
-            'today' => $doctor->appointments()->with('patient', 'doctor')->whereDate('date', today())->orderBy('number')->get(),
-            'upcoming' => $doctor->appointments()->with('patient', 'doctor')->whereDate('date', '>', today())
+            'today' => $doctor->appointments()->with('patient')->whereDate('date', today())->orderBy('number')->get(),
+            'upcoming' => $doctor->appointments()->with('patient')->whereDate('date', '>', today())
                 ->where('status', 'booked')->orderBy('date')->orderBy('number')->get(),
         ]);
     }
@@ -28,7 +29,7 @@ class DoctorController
     public function queueData(Request $request)
     {
         $doctor = $request->user()->doctor()->firstOrFail();
-        $today = $doctor->appointments()->with('patient', 'doctor')
+        $today = $doctor->appointments()->with('patient:id,name,birth_date,gender,phone')
             ->whereDate('date', today())->orderBy('number')->get();
 
         return response()->json([
@@ -138,7 +139,8 @@ class DoctorController
 
     public function settings(Request $request)
     {
-        $doctor = $request->user()->doctor()->with('department', 'leaves')->firstOrFail();
+        $doctor = $request->user()->doctor()->firstOrFail();
+        $doctor->setRelation('user', $request->user());
 
         return view('pages.doctor-settings', [
             'doctor' => $doctor,

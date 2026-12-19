@@ -1,0 +1,16 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer components {
+  .panel { @apply min-h-screen bg-editorial-cream text-light-on-surface font-body antialiased; }
+  :where(.panel) h1 { @apply font-display text-headline-lg mb-6; }
+  :where(.panel) h2 { @apply font-headline text-headline-md mt-10 mb-4; }
+  :where(.panel) .card { @apply rounded-xl bg-crisp-white border border-light-outline-variant p-5 shadow-sm; }
+  :where(.panel) .btn { @apply inline-flex items-center justify-center px-4 py-2 rounded-full bg-light-primary text-light-on-primary text-label-lg hover:bg-teal-ink; }
+  :where(.panel) .btn-alt { @apply inline-flex items-center justify-center px-4 py-2 rounded-full border border-light-outline-variant bg-crisp-white text-label-lg hover:border-light-primary; }
+  :where(.panel) .field { @apply w-full rounded border-light-outline-variant text-body-md focus:border-light-primary focus:ring-light-primary; }
+  :where(.panel) label { @apply flex flex-col gap-1 text-label-sm; }
+  :where(.panel) table { @apply w-full text-left text-body-md; }
+  :where(.panel) th, :where(.panel) td { @apply py-2 pr-4 border-b border-light-outline-variant align-top; }
+}

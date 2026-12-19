@@ -25,7 +25,7 @@ php artisan migrate --seed
 Di `.env`, pastikan:
 
 ```dotenv
-DB_CONNECTION=sqlite
+DB_CONNECTION=sqlite    
 # DB_DATABASE=  (kosongkan, atau isi path absolut ke database.sqlite)
 ```
 

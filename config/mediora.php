@@ -6,6 +6,7 @@ return [
 
     // Email OTP for login and registration.
     'otp' => [
+        'mailer'          => env('MEDIORA_OTP_MAILER'),
         'enabled'         => (bool) env('MEDIORA_OTP_ENABLED', true),
         'length'          => 6,
         'ttl_minutes'     => (int) env('MEDIORA_OTP_TTL', 10),
