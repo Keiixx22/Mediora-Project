@@ -1,3 +1,74 @@
+// Desktop page ruler. Wheel, keyboard and anchor navigation still scroll the document.
+(() => {
+  const ruler = document.querySelector('.page-ruler');
+  if (!ruler) return;
+
+  const desktop = matchMedia('(min-width: 1024px) and (min-height: 480px) and (hover: hover) and (pointer: fine) and (forced-colors: none)');
+  const root = document.documentElement;
+  const scale = ruler.querySelector('.ruler-scale');
+  const marker = ruler.querySelector('.ruler-marker');
+  const slider = ruler.querySelector('input');
+  const links = [...ruler.querySelectorAll('a')];
+  const sections = links.map(link => document.querySelector(link.hash));
+  let offsets, travel, frame, current;
+
+  for (let i = 0; i <= 100; i++) {
+    const tick = document.createElement('span');
+    tick.style.top = i + '%';
+    if (i % 5 === 0) tick.dataset.value = i;
+    scale.append(tick);
+  }
+
+  function draw() {
+    frame = 0;
+    if (!desktop.matches || !travel) return;
+    const y = Math.max(0, Math.min(scrollY, travel));
+    const percent = y / travel * 100;
+    slider.value = percent;
+    marker.textContent = Math.round(percent) + '%';
+    marker.style.top = 16 + (innerHeight - 32) * percent / 100 + 'px';
+    scale.style.transform = 'translateY(' + -y + 'px)';
+
+    const active = y >= travel - 1 ? links.length - 1
+      : offsets.findLastIndex(top => top <= y + innerHeight * .35);
+    links.forEach((link, i) => {
+      // Stack off-screen headings against the nearest edge without overlapping.
+      const top = Math.max(84 + i * 32, Math.min(offsets[i] - y, innerHeight - 16 - (links.length - i) * 32));
+      link.style.top = top + 'px';
+      if (current !== active) {
+        if (i === active) link.setAttribute('aria-current', 'location');
+        else link.removeAttribute('aria-current');
+      }
+    });
+    current = active;
+  }
+
+  function measure() {
+    root.classList.toggle('ruler-ready', desktop.matches);
+    if (!desktop.matches) return;
+    travel = root.scrollHeight - innerHeight;
+    offsets = sections.map(section => section.getBoundingClientRect().top + scrollY);
+    scale.style.height = root.scrollHeight - 32 + 'px';
+    [...scale.children].forEach((tick, i) => {
+      const position = 16 + (root.scrollHeight - 32) * i / 100;
+      const section = offsets.findLastIndex(top => top <= position);
+      tick.classList.toggle('on-light', section === 1 || section >= 3);
+    });
+    draw();
+  }
+
+  slider.addEventListener('input', () => {
+    window.scrollTo({ top: travel * slider.valueAsNumber / 100, behavior: 'instant' });
+  });
+  window.addEventListener('scroll', () => {
+    if (desktop.matches && !frame) frame = requestAnimationFrame(draw);
+  }, { passive: true });
+  desktop.addEventListener('change', measure);
+  window.addEventListener('resize', measure);
+  new ResizeObserver(measure).observe(document.querySelector('main'));
+  measure();
+})();
+
     (function () {
       // Live Queue Simulation in Section 03 + Hero Badge
       let patientsAhead = 3;

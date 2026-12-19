@@ -45,7 +45,9 @@ Dengan Laragon, cukup Start All lalu buka `http://mediora-project.test`. Dengan 
 
 ## Email
 
-Email belum dikirim ke luar. Isinya ditulis ke `storage/logs/laravel.log`. Ubah `MAIL_MAILER` jika ingin memakai SMTP atau Mailpit.
+Saat menjalankan `php artisan serve` dari Ubuntu WSL (NAT) dengan Mailpit terpasang di Laragon, Mediora otomatis menjalankan Mailpit Windows atau memakai instance yang sudah aktif. Gunakan `MEDIORA_OTP_MAILER=smtp`, `MAIL_PORT=1025` dan `MAIL_HOST` berisi IP gateway WSL (172.16–31.x.x) di `.env`. Alamat gateway diperbarui saat server dimulai. Buka [inbox Mailpit](http://127.0.0.1:8025) untuk melihat OTP. Mailpit tetap aktif setelah Ctrl+C agar email masih bisa dibaca.
+
+Untuk email selain OTP, `MAIL_MAILER=log` menulis pesan ke `storage/logs/laravel.log`. Gunakan `MAIL_MAILER=smtp` jika ingin menangkap email tersebut di Mailpit juga.
 
 ## WhatsApp via Fonnte (opsional)
 
