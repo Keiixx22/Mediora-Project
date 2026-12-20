@@ -135,6 +135,19 @@
     </div>
   </nav>
 
+  <nav class="page-ruler" aria-label="Page sections">
+    <div class="ruler-scale" aria-hidden="true"></div>
+    <span class="ruler-marker" aria-hidden="true">0%</span>
+    <input type="range" min="0" max="100" value="0" step="0.1" aria-label="Page position">
+    <div class="ruler-links">
+      <a href="#hero">Mediora</a>
+      <a href="#problem">Overview</a>
+      <a href="#live-queue">Live queue</a>
+      <a href="#directory">Doctors</a>
+      <a href="#mediora-ascii-footer">Footer</a>
+    </div>
+  </nav>
+
   <main>
     <!-- SECTION 01: Full-Bleed Hero (01 / 04) -->
     <section id="hero" class="relative min-h-[1024px] flex flex-col justify-between overflow-hidden bg-obsidian px-6 md:px-12 py-10" data-stitch-vh="min-h-[1024px]===min-h-screen">
