@@ -43,14 +43,12 @@ class PatientController
 
     public function book(Request $request, Doctor $doctor, QueueService $queue)
     {
-        if ($request->filled('phone')) {
-            $request->merge(['phone' => Phone::normalize($request->input('phone'))]);
-        }
+        Phone::normalizeInput($request);
 
         $data = $request->validate([
             'date' => 'required|date_format:Y-m-d|after_or_equal:today|before:+60 days',
             // Contact details: prefilled from the account, saved back to it below.
-            'phone' => ['required', 'regex:/^62[0-9]{8,13}$/', Rule::unique('users', 'phone')->ignore($request->user()->id)],
+            'phone' => ['required', Phone::RULE, Rule::unique('users', 'phone')->ignore($request->user()->id)],
             'address' => 'required|string|max:500',
             // Intake form for the doctor.
             'complaint' => 'required|string|min:5|max:2000',
@@ -82,33 +80,22 @@ class PatientController
         return redirect()->route('queue')->with('ok', "Booked. Your number is {$appointment->code()}.");
     }
 
-    public function queue(Request $request)
+    public function queue(Request $request, QueueService $queue)
     {
-        $all = $request->user()->appointments()->with('doctor.user', 'doctor.department')
+        $all = $request->user()->appointments()->with('doctor.user')
             ->orderByDesc('date')->orderByDesc('id')->get();
 
         $active = $all->filter(fn ($a) => in_array($a->status, [...Appointment::WAITING, 'in_consultation']) && $a->date->gte(today()))
             ->sortBy('date')->values();
 
-        return view('pages.queue', ['active' => $active, 'history' => $all]);
+        return view('pages.queue', ['active' => $active, 'history' => $all, 'positions' => $queue->positions($active)]);
     }
 
-    public function status(Request $request, Appointment $appointment)
+    public function status(Request $request, Appointment $appointment, QueueService $queue)
     {
         abort_unless($appointment->patient_id === $request->user()->id, 403);
 
-        $isToday = $appointment->date->isToday();
-        $serving = $appointment->doctor->appointments()->whereDate('date', $appointment->date)
-            ->where('status', 'in_consultation')->first();
-        $ahead = $appointment->patientsAhead();
-
-        return response()->json([
-            'status' => $appointment->label(),
-            'state' => $appointment->status,
-            'serving' => $isToday && $serving ? $serving->code() : '-',
-            'ahead' => $ahead,
-            'wait' => $ahead * $appointment->doctor->minutes_per_patient,
-        ]);
+        return response()->json($queue->positions(collect([$appointment]))->first());
     }
 
     /** Printable queue ticket as a PDF download. */

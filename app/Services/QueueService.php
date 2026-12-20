@@ -8,11 +8,46 @@ use App\Models\User;
 use App\Notifications\ConsultationResult;
 use App\Notifications\QueueMessage;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class QueueService
 {
+    /** Calculate the same queue snapshot for the initial page and live updates. */
+    public function positions(Collection $appointments): Collection
+    {
+        if ($appointments->isEmpty()) {
+            return collect();
+        }
+
+        // Each ticket counts earlier waiting patients plus the current consultation.
+        $counts = DB::table('appointments as ticket')
+            ->join('appointments as other', 'other.doctor_id', '=', 'ticket.doctor_id')
+            ->whereIn('ticket.id', $appointments->pluck('id'))
+            ->whereRaw('DATE(other.date) = DATE(ticket.date)')
+            ->where(fn ($q) => $q->where('other.status', 'in_consultation')
+                ->orWhere(fn ($w) => $w->whereIn('other.status', Appointment::WAITING)
+                    ->whereColumn('other.number', '<', 'ticket.number')))
+            ->groupBy('ticket.id')
+            ->selectRaw('ticket.id, COUNT(*) as ahead, MAX(CASE WHEN other.status = ? THEN other.number END) as serving', ['in_consultation'])
+            ->get()->keyBy('id');
+
+        return $appointments->mapWithKeys(function (Appointment $ticket) use ($counts) {
+            $row = $counts->get($ticket->id);
+            $ahead = (int) ($row->ahead ?? 0);
+
+            return [$ticket->id => [
+                'status' => $ticket->label(),
+                'state' => $ticket->status,
+                'serving' => $ticket->date->isToday() && $row?->serving
+                    ? $ticket->doctor->queueCode($row->serving) : '-',
+                'ahead' => $ahead,
+                'wait' => $ahead * $ticket->doctor->minutes_per_patient,
+            ]];
+        });
+    }
+
     /**
      * Take the next number. The doctor row is locked first, so two requests
      * for the same doctor run one after the other and cannot both take the last slot.
@@ -89,17 +124,20 @@ class QueueService
     /** Email patients who are close to their turn. Each alert is sent once. */
     public function sendAlerts(Doctor $doctor): void
     {
-        $today = $doctor->appointments()->with('patient', 'doctor')->whereDate('date', today());
+        $today = $doctor->appointments()->whereDate('date', today());
         $serving = (clone $today)->where('status', 'in_consultation')->count();
-        $waiting = (clone $today)->whereIn('status', Appointment::WAITING)->orderBy('number')->get();
+        $threshold = config('mediora.alert_threshold');
+        // The first person always gets the next-up alert, even with a zero threshold.
+        $waiting = $today->with('patient')->whereIn('status', Appointment::WAITING)
+            ->orderBy('number')->limit(max(1, $threshold - $serving + 1))->get();
 
-        foreach ($waiting->values() as $index => $a) {
+        foreach ($waiting as $index => $a) {
             $ahead = $index + $serving;
 
             if ($index === 0 && ! $a->next_alerted_at) {
                 $a->patient->notify(new QueueMessage("You're next", "Queue number {$a->code()}: please be ready."));
                 $a->update(['next_alerted_at' => now(), 'alerted_at' => $a->alerted_at ?? now()]);
-            } elseif ($ahead <= config('mediora.alert_threshold') && ! $a->alerted_at) {
+            } elseif ($ahead <= $threshold && ! $a->alerted_at) {
                 $a->patient->notify(new QueueMessage('Your turn is near', "Queue number {$a->code()}: {$ahead} patients ahead of you."));
                 $a->update(['alerted_at' => now()]);
             }

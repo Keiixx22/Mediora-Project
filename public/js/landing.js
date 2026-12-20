@@ -78,47 +78,6 @@
         searchInput.addEventListener('input', filterDoctors);
       }
 
-      // Booking Modal
-      const bookingModal = document.getElementById('booking-modal');
-      const bookingTitle = document.getElementById('booking-modal-title');
-      const bookingMeta = document.getElementById('booking-modal-meta');
-      const bookingForm = document.getElementById('booking-form');
-      const bookingConfirmation = document.getElementById('booking-confirmation');
-      const closeBookingBtn = document.getElementById('close-booking-modal');
-      const confirmedTicketEl = document.getElementById('confirmed-ticket-code');
-      let ticketCounter = 8;
-
-      document.querySelectorAll('.book-doctor-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          const card = btn.closest('.doctor-card');
-          bookingTitle.textContent = card.dataset.doctorName;
-          bookingMeta.textContent = `${card.dataset.doctorDept} • ${card.dataset.doctorFee}`;
-          bookingForm.classList.remove('hidden');
-          bookingConfirmation.classList.add('hidden');
-          bookingConfirmation.classList.remove('flex');
-          bookingModal.classList.remove('hidden');
-          bookingModal.classList.add('flex');
-        });
-      });
-
-      if (closeBookingBtn) {
-        closeBookingBtn.addEventListener('click', function () {
-          bookingModal.classList.add('hidden');
-          bookingModal.classList.remove('flex');
-        });
-      }
-
-      if (bookingForm) {
-        bookingForm.addEventListener('submit', function (e) {
-          e.preventDefault();
-          confirmedTicketEl.textContent = `A-00${ticketCounter}`;
-          ticketCounter += 1;
-          bookingForm.classList.add('hidden');
-          bookingConfirmation.classList.remove('hidden');
-          bookingConfirmation.classList.add('flex');
-        });
-      }
-
       // Login / Register Modal
       const loginModal = document.getElementById('login-modal');
       const openLoginBtn = document.getElementById('open-login-btn');
@@ -252,8 +211,16 @@
         let W = 0, H = 0, cw = 0, gw = 0, gh = 0, cells = [], atlas = null, atlasFor = '';
         let px = -1e4, py = -1e4, inside = false, last = performance.now();
         const dpr = Math.min(2, window.devicePixelRatio || 1);
+        let nearFooter = false;
+        let frameId = 0;
+
+        function scheduleFrame() {
+          if (nearFooter && !frameId) frameId = requestAnimationFrame(frame);
+        }
 
         function build() {
+          if (!nearFooter) return;
+          scheduleFrame();
           W = cv.clientWidth; H = Math.round(W * 0.32);
           if (!W) return;
           cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + 'px';
@@ -313,13 +280,15 @@
           }
         }
 
-        const pos = (e) => { const r = cv.getBoundingClientRect(); px = e.clientX - r.left; py = e.clientY - r.top; inside = true; L.dirty = true; };
+        const pos = (e) => { const r = cv.getBoundingClientRect(); px = e.clientX - r.left; py = e.clientY - r.top; inside = true; L.dirty = true; scheduleFrame(); };
         const leave = () => { inside = false; px = py = -1e4; };
         cv.addEventListener('pointermove', pos);
         cv.addEventListener('pointerdown', pos);
         cv.addEventListener('pointerleave', leave);
 
         function frame(now) {
+          frameId = 0;
+          if (!nearFooter) return;
           const dt = Math.min(0.05, (now - last) / 1000); last = now;
           const tt = L.tStart < 0 ? -1 : Math.max(0, (now - L.tStart) / transitionMs);
           const waving = tt >= 0 && tt <= 1;
@@ -371,7 +340,7 @@
               ctx.globalAlpha = 1;
             }
           }
-          requestAnimationFrame(frame);
+          if (active) scheduleFrame();
         }
 
         if (tg) {
@@ -397,6 +366,7 @@
             L.tStart = performance.now() + 16;
             L.colT = L.tStart;
             L.dirty = true;
+            scheduleFrame();
           });
         }
 
@@ -408,22 +378,20 @@
         }
 
         const fonts = document.fonts;
-        const face = (fam, w) => !!fonts && [...fonts].some((f) => f.family.replace(/["']/g, '') === fam && String(f.weight) === w && f.status === 'loaded');
-        const have = () => !fonts || (face('Inter', '800') && face('JetBrains Mono', '500'));
-        build();
-        requestAnimationFrame(frame);
-        let tries = 0;
-        const ask = () => {
-          if (!fonts) return;
-          if (have()) { build(); return; }
-          Promise.all([fonts.load('800 100px Inter'), fonts.load('500 11px "JetBrains Mono"')].map((p) => p.catch(() => []))).then(() => {
-            if (have()) build();
-            else if (++tries < 24) setTimeout(ask, 250);
-          });
+        const activate = () => {
+          nearFooter = true;
+          if (!W && fonts) {
+            Promise.allSettled([fonts.load('800 100px Inter'), fonts.load('500 11px "JetBrains Mono"')]).then(build);
+          }
+          build();
         };
-        ask();
-        fonts?.addEventListener?.('loadingdone', () => { if (have()) build(); });
-        new ResizeObserver(() => build()).observe(cv);
+        if ('IntersectionObserver' in window) {
+          new IntersectionObserver(([entry]) => {
+            if (entry.isIntersecting) activate();
+            else { nearFooter = false; leave(); }
+          }, { rootMargin: '300px' }).observe(cv);
+        } else activate();
+        new ResizeObserver(() => { if (cv.clientWidth !== W) build(); }).observe(cv);
       })();
     })();
   
@@ -431,7 +399,10 @@
 // Scroll motion engine: reveal + stagger + parallax drift
 (() => {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const els = Array.from(document.querySelectorAll('[data-reveal]'));
+  // On repeat visits the hero is already visible, so don't hide and reveal it again.
+  const intro = document.getElementById('mediora-preloader');
+  const els = Array.from(document.querySelectorAll('[data-reveal]'))
+    .filter(el => intro || !el.closest('#hero'));
   if (!els.length) return;
 
   const scopes = new Map();

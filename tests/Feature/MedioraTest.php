@@ -6,6 +6,7 @@ use App\Models\Appointment;
 use App\Models\Doctor;
 use App\Models\User;
 use App\Notifications\ConsultationResult;
+use App\Services\QueueService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
@@ -77,7 +78,8 @@ class MedioraTest extends TestCase
         $this->actingAs($this->user('patient'))->post("/book/{$doctor->id}", $this->form());
 
         $other = User::create(['name' => 'B', 'email' => 'b@mediora.test', 'password' => 'password']);
-        $this->actingAs($other)->post("/book/{$doctor->id}", $this->form(['phone' => '081200000001']))->assertSessionHasErrors('booking');
+        // Reload the database's default patient role before the role middleware runs.
+        $this->actingAs($other->refresh())->post("/book/{$doctor->id}", $this->form(['phone' => '081200000001']))->assertSessionHasErrors('booking');
         $this->assertSame('2026-12-08', Doctor::find($doctor->id)->nextAvailableDate()->toDateString());
     }
 
@@ -134,6 +136,47 @@ class MedioraTest extends TestCase
 
         $this->actingAs($this->user('patient'))->post("/book/{$doctor->id}", $this->form())
             ->assertSessionHasErrors('phone');
+    }
+
+    public function test_availability_skips_leave_and_ignores_cancelled_slots_in_two_queries(): void
+    {
+        $doctor = $this->user('arya')->doctor;
+        $doctor->update(['shift_start' => '08:00', 'shift_end' => '09:00', 'minutes_per_patient' => 60]);
+        $doctor->leaves()->create(['date' => today()]);
+        $doctor->appointments()->create([
+            'patient_id' => $this->user('patient')->id, 'date' => today()->addDay(),
+            'number' => 1, 'status' => 'cancelled', 'fee' => 0,
+        ]);
+
+        $this->expectsDatabaseQueryCount(2);
+        $this->assertSame('2026-12-08', $doctor->nextAvailableDate()?->toDateString());
+    }
+
+    public function test_queue_positions_are_batched_and_isolated_by_day(): void
+    {
+        $doctor = $this->user('arya')->doctor;
+        $patient = $this->user('patient');
+        $other = User::create(['name' => 'Other', 'email' => 'other@example.test', 'password' => 'password']);
+        foreach (['in_consultation', 'cancelled', 'checked_in'] as $index => $status) {
+            $doctor->appointments()->create([
+                'patient_id' => $other->id, 'date' => today(), 'number' => $index + 1, 'status' => $status, 'fee' => 0,
+            ]);
+        }
+        foreach ([today(), today()->addDay()] as $day) {
+            $doctor->appointments()->create([
+                'patient_id' => $patient->id, 'date' => $day, 'number' => 4, 'status' => 'booked', 'fee' => 0,
+            ]);
+        }
+        $tickets = $patient->appointments()->with('doctor')->orderBy('date')->get();
+        $this->actingAs($patient)->get('/my-queue')->assertOk()->assertSee('data-f="serving">A-001', false);
+        $this->getJson("/appointments/{$tickets[0]->id}/status")->assertOk()
+            ->assertJson(['serving' => 'A-001', 'ahead' => 2, 'wait' => 60]);
+        $this->actingAs($other->refresh())->getJson("/appointments/{$tickets[0]->id}/status")->assertForbidden();
+
+        $this->expectsDatabaseQueryCount(1);
+        $positions = app(QueueService::class)->positions($tickets);
+        $this->assertSame([2, 0], $positions->pluck('ahead')->all());
+        $this->assertSame(['A-001', '-'], $positions->pluck('serving')->all());
     }
 
     public function test_queue_page_shows_countdown_to_shift_start(): void

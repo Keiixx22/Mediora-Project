@@ -44,7 +44,8 @@ class OtpService
         );
 
         // Sent right away (not queued): the person is waiting on this email.
-        Mail::to($email)->send(new OtpMail($name, $code, $ttl, $purpose));
+        Mail::mailer(config('mediora.otp.mailer'))->to($email)
+            ->send(new OtpMail($name, $code, $ttl, $purpose));
     }
 
     /** Check a code. A correct code is single-use. */

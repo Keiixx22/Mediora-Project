@@ -105,6 +105,43 @@ class OtpAuthTest extends TestCase
         Mail::assertSent(OtpMail::class, 2);
     }
 
+    public function test_registration_preserves_csrf_and_pending_otp_across_database_sessions(): void
+    {
+        config(['session.driver' => 'database', 'session.encrypt' => true]);
+        // Exercise the real CSRF middleware, which Laravel normally skips in tests.
+        $this->app['env'] = 'local';
+        $cookie = config('session.cookie');
+        $page = $this->get('/')->assertOk();
+        $token = $page->baseRequest->session()->token();
+        $page->assertSee('name="_token" value="'.$token.'"', false);
+        $this->withCookie($cookie, $page->getCookie($cookie)->getValue());
+        $this->post('/register', $this->registerData(['_token' => 'invalid']))->assertStatus(419);
+
+        // Read each request's session from SQLite, without reusing the in-memory store.
+        $this->app['session']->forgetDrivers();
+        $response = $this->post('/register', $this->registerData(['_token' => $token]))
+            ->assertRedirect('/verify-otp');
+
+        $this->app['session']->forgetDrivers();
+        $this->withCookie($cookie, $response->getCookie($cookie)->getValue())
+            ->get('/verify-otp')->assertOk()->assertSee('Check your email');
+        Mail::assertSent(OtpMail::class, 1);
+    }
+
+    public function test_registration_rejects_duplicates_but_profile_allows_own_contact_details(): void
+    {
+        $patient = User::where('email', 'patient@mediora.test')->firstOrFail();
+        $data = $this->registerData(['email' => 'Patient@mediora.test', 'phone' => '+62 812-3456-7890']);
+        $this->post('/register', $data)->assertSessionHasErrors('email', null, 'register');
+        Mail::assertNothingSent();
+
+        unset($data['password'], $data['password_confirmation']);
+        $this->actingAs($patient)->post('/profile', $data)->assertSessionHasNoErrors();
+        $this->assertSame('6281234567890', $patient->fresh()->phone);
+        $this->post('/profile', array_merge($data, ['email' => 'arya@mediora.test']))
+            ->assertSessionHasErrors('email');
+    }
+
     public function test_registration_creates_account_only_after_code(): void
     {
         $this->post('/register', $this->registerData())->assertRedirect('/verify-otp');

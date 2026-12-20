@@ -195,7 +195,8 @@
         }
     });
 
-    setInterval(refreshQueue, 5000);
+    setInterval(() => { if (!document.hidden) refreshQueue(); }, 5000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshQueue(); });
 })();
 </script>
 @endsection

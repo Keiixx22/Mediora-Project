@@ -106,13 +106,11 @@ class AdminController
     public function savePatient(Request $request, User $user)
     {
         abort_unless($user->role === 'patient', 404);
-        if ($request->filled('phone')) {
-            $request->merge(['phone' => Phone::normalize($request->input('phone'))]);
-        }
+        Phone::normalizeInput($request);
         $user->update($request->validate([
             'name' => 'required|string|max:100',
             'email' => ['required', 'email', Rule::unique('users')->ignore($user)],
-            'phone' => ['nullable', 'regex:/^62[0-9]{8,13}$/', Rule::unique('users', 'phone')->ignore($user)],
+            'phone' => ['nullable', Phone::RULE, Rule::unique('users', 'phone')->ignore($user)],
         ]));
         AuditLog::record("Updated patient #{$user->id}");
 

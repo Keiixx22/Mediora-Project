@@ -5,16 +5,18 @@
 @section('body_attributes')class="bg-editorial-cream text-light-on-surface font-body antialiased selection:bg-teal-tint selection:text-teal-ink"@endsection
 
 @push('head')
+    <link rel="preload" as="image" href="{{ asset('images/hospital-entrance.webp') }}" fetchpriority="high">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500&amp;family=Inter:wght@400;500;600;800&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
     <link rel="stylesheet" href="{{ asset('css/landing.css') }}?v={{ filemtime(public_path('css/landing.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/liquid-glass.css') }}?v={{ filemtime(public_path('css/liquid-glass.css')) }}">
-    <noscript><style>#mediora-preloader{display:none!important}</style></noscript>
 @endpush
 
 @section('content')
+  @if (! $errors->register->any() && ! $errors->login->any() && ! request()->has('login'))
   <!-- Editorial Preloader -->
-  <div id="mediora-preloader" aria-hidden="true" class="fixed inset-0 z-[100] bg-obsidian text-obsidian-text flex flex-col justify-between px-6 md:px-12 py-10">
+  <div id="mediora-preloader" aria-hidden="true" style="display:none" class="fixed inset-0 z-[100] bg-obsidian text-obsidian-text flex flex-col justify-between px-6 md:px-12 py-10">
     <div class="flex items-center justify-between">
       <span class="font-mono text-mono-sm tracking-widest uppercase text-dark-on-surface-variant">MEDIORA</span>
       <span class="font-mono text-mono-sm text-soft-mint">LOADING</span>
@@ -45,6 +47,18 @@
       var bar = document.getElementById('preloader-bar');
       var pct = document.getElementById('preloader-pct');
       if (!el || !bar || !pct) return;
+      // Start hidden so returning to this tab never flashes the overlay.
+      try {
+        if (sessionStorage.getItem('mediora.splashSeen')) {
+          el.remove();
+          return;
+        }
+        sessionStorage.setItem('mediora.splashSeen', '1');
+      } catch {
+        el.remove();
+        return;
+      }
+      el.style.removeProperty('display');
       var progress = 0;
       var hidden = false;
 
@@ -76,6 +90,7 @@
       setTimeout(dismiss, 4000);
     })();
   </script>
+  @endif
 
   <!-- Floating Minimalist Glass Navbar -->
   <nav aria-label="Primary Navigation" class="fixed top-6 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-4xl">
@@ -123,10 +138,10 @@
   <main>
     <!-- SECTION 01: Full-Bleed Hero (01 / 04) -->
     <section id="hero" class="relative min-h-[1024px] flex flex-col justify-between overflow-hidden bg-obsidian px-6 md:px-12 py-10" data-stitch-vh="min-h-[1024px]===min-h-screen">
-      <!-- Atmospheric Architectural Photo + Subtle Dark Scrim -->
+      <!-- Hospital entrance -->
       <div class="absolute inset-0 z-0">
-        <img src="{{ asset('images/hero-lobby.jpg') }}" alt="Calm, sunlit modern hospital atrium lobby" data-parallax class="parallax-media w-full h-full object-cover object-center">
-        <div class="absolute inset-0 bg-obsidian/70"></div>
+        <img src="{{ asset('images/hospital-entrance.webp') }}" alt="" fetchpriority="high" data-parallax class="parallax-media w-full h-full object-cover">
+        <div class="hero-shade absolute inset-0"></div>
       </div>
 
       <!-- Top Corner Labels -->
@@ -294,7 +309,7 @@
               <!-- Identitas Dokter: Foto, Nama Lengkap, Gelar & Nomor Izin Praktik -->
               <div class="flex items-start gap-4">
                 @if ($d->photo)
-                  <img src="{{ $d->photo }}" alt="Foto {{ $d->fullName() }}" class="w-16 h-16 rounded-full object-cover border border-light-outline-variant shrink-0">
+                  <img loading="lazy" decoding="async" src="{{ $d->photo }}" alt="Foto {{ $d->fullName() }}" class="w-16 h-16 rounded-full object-cover border border-light-outline-variant shrink-0">
                 @else
                   <div class="w-16 h-16 rounded-full bg-teal-tint text-teal-ink font-title text-title-md flex items-center justify-center border border-light-outline-variant shrink-0" aria-hidden="true">
                     {{ $d->initials() }}
@@ -369,9 +384,6 @@
           <div class="af-bot" data-reveal="fade">
             <div>© 2026 MEDIORA Healthcare</div>
             <div class="af-r">
-              <a href="#hero">X</a>
-              <a href="#hero">GitHub</a>
-              <a href="#hero">LinkedIn</a>
               <a href="#hero" id="af-back-to-top">Back to top ↑</a>
               <button id="af-theme-toggle" type="button" class="af-tg" aria-pressed="false" aria-label="Switch to dark theme">
                 <span class="af-knob">
@@ -389,9 +401,6 @@
       </div>
     </section>
   </main>
-
-  <!-- Instant Booking Modal -->
-  
 
   @guest
   <!-- Login / Register Modal -->

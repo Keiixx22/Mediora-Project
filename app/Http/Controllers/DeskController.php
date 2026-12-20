@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Appointment;
 use App\Models\AuditLog;
-use App\Models\Department;
 use App\Models\Doctor;
 use App\Models\User;
 use App\Support\Phone;
@@ -24,17 +23,18 @@ class DeskController
         $appointments = Appointment::with('patient', 'doctor.user', 'doctor.department')->whereDate('date', $date)
             ->when($filters['doctor_id'] ?? null, fn ($q, $id) => $q->where('doctor_id', $id))
             ->orderBy('doctor_id')->orderBy('number')->get();
+        $counts = $appointments->countBy('status');
 
         return view('pages.desk', [
             'date' => $date,
             'appointments' => $appointments,
-            'doctors' => Doctor::with('user', 'department')->get(),
+            'doctors' => Doctor::with('user')->get(),
             'patients' => User::where('role', 'patient')->orderBy('name')->get(),
             'stats' => [
-                'Appointments' => $appointments->where('status', '!=', 'cancelled')->count(),
-                'Completed' => $appointments->where('status', 'completed')->count(),
-                'Cancelled' => $appointments->where('status', 'cancelled')->count(),
-                'No-show' => $appointments->where('status', 'no_show')->count(),
+                'Appointments' => $appointments->count() - $counts->get('cancelled', 0),
+                'Completed' => $counts->get('completed', 0),
+                'Cancelled' => $counts->get('cancelled', 0),
+                'No-show' => $counts->get('no_show', 0),
                 'Revenue' => 'Rp '.number_format($appointments->where('payment_status', 'paid')->sum('fee'), 0, ',', '.'),
             ],
             'byDepartment' => $appointments->where('status', '!=', 'cancelled')->countBy(fn ($a) => $a->doctor->department->name),
@@ -43,15 +43,13 @@ class DeskController
 
     public function walkIn(Request $request, QueueService $queue)
     {
-        if ($request->filled('phone')) {
-            $request->merge(['phone' => Phone::normalize($request->input('phone'))]);
-        }
+        Phone::normalizeInput($request);
         $data = $request->validate([
             'doctor_id' => 'required|exists:doctors,id',
             'patient_id' => 'nullable|exists:users,id',
             'name' => 'required_without:patient_id|nullable|string|max:100',
             'email' => 'required_without:patient_id|nullable|email|unique:users',
-            'phone' => ['nullable', 'regex:/^62[0-9]{8,13}$/', 'unique:users,phone'],
+            'phone' => ['nullable', Phone::RULE, 'unique:users,phone'],
             'date' => 'required|date|after_or_equal:today',
             'override_reason' => 'nullable|string|max:200',
         ]);
