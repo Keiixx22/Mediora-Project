@@ -1,101 +1,139 @@
-# MEDIORA
+# Mediora
 
-Sistem antrean dan booking dokter rumah sakit. Dibuat dengan Laravel 12, Blade, dan SQLite.
-Proyek kelas. Jangan simpan data pasien asli.
+Aplikasi antrean rumah sakit dan pemesanan dokter untuk proyek kelas. Dibangun dengan Laravel 12, Blade, Tailwind CSS, dan SQLite. Gunakan data fiktif selama pengembangan.
 
-## Kebutuhan
+## Mulai dari nol
 
-- PHP 8.2 atau lebih baru, dengan ekstensi `pdo_sqlite`
-- Composer
-- Git
-- Laragon (Windows) atau Lerd (Linux), atau cukup `php artisan serve`
+Gunakan **branch `pandu`** untuk mengikuti versi yang memuat fitur WhatsApp, worker otomatis, dan tampilan terbaru. Buat branch sendiri sebelum mengubah kode.
 
-## Instalasi
+Siapkan Git, Composer 2, dan **PHP 8.5** dengan ekstensi SQLite (`pdo_sqlite`), XML/DOM, dan Mbstring. Versi minimum berdasarkan `composer.lock` adalah PHP 8.4.1. Cek terminal yang akan digunakan dengan `php -v` dan `composer --version`. Jika memakai WSL, jalankan semua perintah di terminal Ubuntu yang sama.
+
+### 1. Clone dan buat branch
+
+Jalankan dari folder tempat kamu menyimpan proyek. Ganti `fitur/pencarian-dokter` dengan nama branch untuk perubahanmu.
 
 ```bash
-git clone https://github.com/Keiixx22/Mediora-Project
+git clone --branch pandu https://github.com/Keiixx22/Mediora-Project.git
 cd Mediora-Project
-composer install
-cp .env.example .env          # Windows: copy .env.example .env
-php artisan key:generate
-touch database/database.sqlite   # Windows: type nul > database\database.sqlite
-php artisan migrate --seed
+git switch -c fitur/pencarian-dokter
 ```
 
-Di `.env`, pastikan:
+Jika repositori privat, minta akses GitHub dari pemilik proyek dan terima undangannya terlebih dahulu.
 
-```dotenv
-DB_CONNECTION=sqlite    
-# DB_DATABASE=  (kosongkan, atau isi path absolut ke database.sqlite)
+### 2. Instal sekali di folder baru
+
+Perintah berikut sama untuk PowerShell, WSL, Linux, dan macOS.
+
+```bash
+composer setup
+php artisan db:seed
+php artisan serve
 ```
 
-## Menjalankan
+`composer setup` memasang dependensi, menyalin `.env.example` ke `.env` jika belum ada, membuat `APP_KEY`, menyiapkan `database/database.sqlite`, dan menjalankan migrasi. `db:seed` menambahkan akun demo serta jadwal dokter.
 
-Buka satu terminal di folder project dan jalankan:
+**Jalankan `composer setup` hanya untuk instalasi baru.** Perintah itu membuat ulang `APP_KEY`. Untuk proyek yang sudah terpasang, ikuti bagian [memperbarui proyek](#memperbarui-proyek).
+
+### 3. Coba login
+
+Buka [Mediora](http://127.0.0.1:8000) atau alamat yang muncul di terminal. Klik **Login** dan gunakan salah satu akun berikut. Kata sandi semua akun demo adalah `password`.
+
+| Peran | Email | Halaman |
+| --- | --- | --- |
+| Pasien | `patient@mediora.test` | `/my-queue` |
+| Dokter | `arya@mediora.test` | `/doctor` |
+| Staf | `staff@mediora.test` | `/desk` |
+| Admin | `admin@mediora.test` | `/admin` |
+
+**Di mana kode OTP?** Buka `storage/logs/laravel.log` di editor dan cari kemunculan terakhir `your verification code is`. Masukkan enam digit setelah teks tersebut dalam 10 menit. Gunakan kode terbaru untuk akunmu. Pengaturan awal menyimpan email di komputer sendiri sehingga kamu bisa langsung mencoba login tanpa akun layanan eksternal.
+
+Untuk mencoba alur antrean, masuk sebagai pasien dan pesan jadwal Dr. Arya. Buka jendela privat, masuk sebagai dokter Arya, lalu panggil pasien jika jadwalnya hari ini.
+
+## Menjalankan kembali
+
+Dari folder `Mediora-Project`, cukup jalankan satu perintah setiap kali mulai bekerja.
 
 ```bash
 php artisan serve
 ```
 
-Buka `http://127.0.0.1:8000`.
+Dengan konfigurasi bawaan, worker antrean email dan WhatsApp ikut berjalan. Tekan **Ctrl+C** untuk menghentikan server dan worker. Jika memakai server lain, jalankan `php artisan queue:work` di terminal terpisah.
 
-Dengan `APP_ENV=local` dan `QUEUE_CONNECTION=database`, worker email dan WhatsApp otomatis berjalan bersama server. Tekan Ctrl+C untuk menghentikan keduanya. Jika menggunakan server lain tanpa `php artisan serve`, jalankan `php artisan queue:work` di terminal terpisah.
+## Mengirim perubahan
 
-Dengan Laragon, cukup Start All lalu buka `http://mediora-project.test`. Dengan Lerd, jalankan `lerd link` lalu buka `https://mediora-project.test`.
-
-## Email
-
-Saat menjalankan `php artisan serve` dari Ubuntu WSL (NAT) dengan Mailpit terpasang di Laragon, Mediora otomatis menjalankan Mailpit Windows atau memakai instance yang sudah aktif. Gunakan `MEDIORA_OTP_MAILER=smtp`, `MAIL_PORT=1025` dan `MAIL_HOST` berisi IP gateway WSL (172.16–31.x.x) di `.env`. Alamat gateway diperbarui saat server dimulai. Buka [inbox Mailpit](http://127.0.0.1:8025) untuk melihat OTP. Mailpit tetap aktif setelah Ctrl+C agar email masih bisa dibaca.
-
-Untuk email selain OTP, `MAIL_MAILER=log` menulis pesan ke `storage/logs/laravel.log`. Gunakan `MAIL_MAILER=smtp` jika ingin menangkap email tersebut di Mailpit juga.
-
-## WhatsApp via Fonnte (opsional)
-
-1. Hubungkan nomor pengirim lewat [Device di Fonnte](https://docs.fonnte.com/device/) dengan memindai kode QR. Salin token perangkat.
-2. Isi `FONNTE_TOKEN=` di `.env` lokal. Jangan simpan token di Git. Gunakan `QUEUE_CONNECTION=database`.
-3. Jalankan `php artisan migrate` dan `php artisan config:clear`, lalu mulai ulang `php artisan serve`.
-4. Untuk uji coba, gunakan akun demo dengan nomor WhatsApp penerima milik sendiri. Centang opsi WhatsApp saat booking. Periksa pesan di ponsel dan status di Fonnte.
-
-Pilihan ini berlaku per booking dan hanya muncul jika token terisi. Mediora mengirim konfirmasi, pengingat satu jam sebelum awal sesi (jika booking lebih awal), pembaruan saat tersisa maksimal tiga pasien, pemberitahuan giliran berikutnya, panggilan, dan pembatalan. Jika nomor akun berubah, pengiriman untuk nomor lama dihentikan. OTP dan hasil konsultasi tetap melalui email.
-
-Worker harus tetap berjalan. Periksa `php artisan queue:failed` jika ada kegagalan. Cek status pesan di Fonnte sebelum mencoba ulang agar pesan tidak terkirim dua kali.
-
-## Akun demo
-
-Akun dibuat oleh `database/seeders/DatabaseSeeder.php`. Lihat file itu untuk email dan password-nya.
-
-| Peran | Keterangan |
-| --- | --- |
-| Admin | Kelola dokter, poli, jadwal, dan pasien |
-| Staff | Front desk: walk-in dan pembayaran tunai |
-| Dokter | Panggil antrean dan tandai selesai |
-| Pasien | Daftar, booking, lihat antrean |
-
-## Halaman
-
-| URL | Keterangan |
-| --- | --- |
-| `/` | Landing, daftar dokter, login dan register |
-| `/my-queue` | Antrean pasien (pasien) |
-| `/doctor` | Konsol dokter |
-| `/desk` | Front desk (staff dan admin) |
-| `/admin` | Kelola data (admin) |
-
-## Tes
+Periksa file yang berubah dan jalankan tes. Pilih file yang ingin disertakan, misalnya `README.md` untuk perubahan dokumentasi. Sesuaikan nama file dan pesan commit dengan pekerjaanmu.
 
 ```bash
-php artisan test
+git status
+git diff
+php vendor/bin/phpunit
+git add README.md
+git diff --cached
+git commit -m "Perjelas panduan instalasi"
+git push -u origin HEAD
 ```
 
-## Belum dibuat
+`HEAD` mengacu ke branch yang sedang aktif. Pastikan `git status` menunjukkan branch milikmu. Buka GitHub dan buat **pull request** dengan `pandu` sebagai tujuan dan branch milikmu sebagai sumber. Jika tidak punya akses push, minta akses kolaborator atau gunakan fork.
 
-- Pembayaran sungguhan, sementara pembayaran hanya simulasi
-- Notifikasi WhatsApp
-- Verifikasi email dan reset password
-- Pengingat H-1 dan kwitansi PDF
-- Pindah jadwal massal
+Jangan commit `.env`, kunci aplikasi, token, log OTP, database lokal, atau data pasien. Bagikan pengaturan baru melalui `.env.example` dengan nilai contoh yang aman.
 
-## Catatan
+## Memperbarui proyek
 
-- `.env` dan `database/database.sqlite` tidak ikut di Git. Setiap device punya database sendiri.
-- Setelah `git pull`, jalankan `php artisan migrate` jika ada migrasi baru.
+Simpan perubahan lokal dalam commit terlebih dahulu. Dari branch milikmu, ambil perubahan terbaru dari `pandu`. Jika Git melaporkan konflik, selesaikan konflik sebelum melanjutkan.
+
+```bash
+git fetch origin
+git merge origin/pandu
+composer install
+php artisan migrate
+php artisan serve
+```
+
+Setiap komputer memiliki database sendiri. Jika ada variabel baru di `.env.example`, tambahkan yang diperlukan ke `.env` tanpa menimpa kunci dan kredensial lokal.
+
+## Mengubah tampilan
+
+CSS siap pakai sudah ada di `public/css/app.min.css`. Node.js hanya diperlukan untuk membangun ulang Tailwind, misalnya setelah menambah kelas di Blade. Gunakan Node.js 22 dan jalankan `npm ci` saat pertama kali memasang dependensi frontend.
+
+```bash
+npm ci
+npm run build:css
+```
+
+Sertakan hasil build yang berubah dalam commit. Edit sumber di `resources/css/app.css` atau konfigurasi Tailwind untuk mengubah CSS hasil build.
+
+## Layanan opsional
+
+Setelah mengubah `.env`, hentikan server, jalankan `php artisan config:clear`, lalu jalankan kembali `php artisan serve`.
+
+### Mailpit untuk melihat email OTP
+
+Jika Mailpit berjalan di sistem yang sama dengan PHP, jalankan Mailpit dan ubah pengaturan berikut di `.env`.
+
+```dotenv
+MEDIORA_OTP_MAILER=smtp
+MAIL_HOST=127.0.0.1
+MAIL_PORT=1025
+```
+
+Buka [inbox Mailpit](http://127.0.0.1:8025). Ubah juga `MAIL_MAILER=smtp` jika ingin melihat email antrean di sana.
+
+**Ubuntu WSL (NAT) dengan Mailpit di Laragon Windows** — Jalankan `ip -4 route show default` di Ubuntu. Isi `MAIL_HOST` dengan alamat setelah `default via`. Untuk gateway 172.16.x.x hingga 172.31.x.x, `php artisan serve` menjalankan `scripts/start-mailpit.ps1` secara otomatis, memperbarui alamat gateway, dan memakai ulang Mailpit jika sudah aktif. Mailpit tetap berjalan setelah Ctrl+C.
+
+### WhatsApp melalui Fonnte
+
+Biarkan `FONNTE_TOKEN` kosong untuk menonaktifkan WhatsApp. Untuk mengujinya, hubungkan nomor pengirim melalui [Device di Fonnte](https://docs.fonnte.com/device/) dan isi token perangkat hanya di `.env` lokal. Saat booking, gunakan nomor penerima milik sendiri dan centang opsi WhatsApp. Pesan sungguhan akan terkirim dan memakai kuota.
+
+Persetujuan berlaku per booking. Pesan mencakup konfirmasi, pengingat satu jam sebelum sesi untuk booking yang dibuat cukup awal, pemberitahuan saat tersisa maksimal tiga pasien, giliran berikutnya, panggilan, dan pembatalan. OTP serta hasil konsultasi tetap lewat email.
+
+## Jika ada kendala
+
+| Gejala | Langkah pertama |
+| --- | --- |
+| `Repository not found` | Pastikan akun GitHub memiliki akses dan URL benar. |
+| Composer menolak versi PHP atau ekstensi | Periksa `php -v`, `php --ini` dan `composer check-platform-reqs --lock` di terminal yang sama. |
+| `could not find driver` | Aktifkan `pdo_sqlite` pada PHP CLI. |
+| `no such table` | Jalankan `php artisan migrate`, lalu `php artisan db:seed` jika akun demo belum tersedia. |
+| OTP tidak terlihat | Cek `MEDIORA_OTP_MAILER`. Gunakan `log` untuk file log atau `smtp` untuk Mailpit. |
+| `419 Page Expired` | Pastikan migrasi sudah dijalankan. Gunakan satu alamat situs secara konsisten, muat ulang formulir dan coba lagi. |
+| Notifikasi antrean gagal | Periksa terminal worker dan `php artisan queue:failed`. Cek riwayat Fonnte sebelum mengirim ulang. |
