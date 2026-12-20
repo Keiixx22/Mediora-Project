@@ -2,13 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendWhatsAppAlert;
 use App\Models\Appointment;
 use App\Models\Doctor;
 use App\Models\User;
 use App\Notifications\ConsultationResult;
 use App\Services\QueueService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class MedioraTest extends TestCase
@@ -37,6 +40,89 @@ class MedioraTest extends TestCase
             'address' => 'Jl. Slamet Riyadi 1, Surakarta',
             'complaint' => 'Chest tightness when climbing stairs',
         ];
+    }
+
+    public function test_whatsapp_requires_a_token_and_explicit_booking_consent(): void
+    {
+        Queue::fake();
+        $this->actingAs($this->user('patient'))->get('/book/1')->assertDontSee('name="whatsapp"', false);
+        config(['mediora.fonnte_token' => 'test-token']);
+        $this->get('/book/1')->assertSee('name="whatsapp"', false);
+        $this->post('/book/1', $this->form())->assertRedirect('/my-queue');
+        Queue::assertNothingPushed();
+    }
+
+    public function test_whatsapp_confirmation_reminder_and_cancellation(): void
+    {
+        config(['mediora.fonnte_token' => 'test-token']);
+        Queue::fake();
+        Http::fake(['https://api.fonnte.com/send' => Http::response(['status' => true])]);
+        $doctor = $this->user('arya')->doctor;
+        $this->actingAs($this->user('patient'))->post("/book/{$doctor->id}", $this->form([
+            'whatsapp' => '1', 'date' => '2026-12-08',
+        ]))->assertRedirect('/my-queue');
+        $ticket = Appointment::sole();
+        $queue = app(QueueService::class);
+        Queue::assertPushed(SendWhatsAppAlert::class, fn ($job) => $job->event === 'reminder'
+            && $job->delay->equalTo('2026-12-08 07:00'));
+        $jobs = Queue::pushed(SendWhatsAppAlert::class);
+        $jobs->firstWhere('event', 'confirmed')->handle($queue);
+        Http::assertSent(fn ($request) => $request->hasHeader('Authorization', 'test-token')
+            && $request['target'] === '6281234567890'
+            && str_contains($request['message'], 'A-001')
+            && ! str_contains($request['message'], 'Chest'));
+        $this->travelTo('2026-12-08 07:00:00');
+        $jobs->firstWhere('event', 'reminder')->handle($queue);
+        Http::assertSent(fn ($request) => str_contains($request['message'], '08:00 WIB'));
+        $queue->cancel($ticket);
+        $jobs->firstWhere('event', 'reminder')->handle($queue);
+        Queue::pushed(SendWhatsAppAlert::class)->firstWhere('event', 'cancelled')->handle($queue);
+        Http::assertSentCount(3);
+    }
+
+    public function test_whatsapp_queue_alerts_follow_live_positions_once(): void
+    {
+        config(['mediora.fonnte_token' => 'test-token']);
+        Queue::fake();
+        Http::fake(['https://api.fonnte.com/send' => Http::response(['status' => true])]);
+        $queue = app(QueueService::class);
+        $doctor = $this->user('arya')->doctor;
+        foreach (range(1, 4) as $i) {
+            $patient = User::create(['name' => "Test $i", 'email' => "test$i@example.test", 'password' => 'test']);
+            $queue->book($doctor, $patient, today());
+        }
+        $this->actingAs($this->user('patient'))->post("/book/{$doctor->id}", $this->form(['whatsapp' => '1']))->assertRedirect('/my-queue');
+        Queue::assertPushed(SendWhatsAppAlert::class, 1);
+        for ($i = 1; $i <= 4; $i++) {
+            $queue->callNext($doctor)->update(['status' => 'completed']);
+            $queue->sendAlerts($doctor);
+            $queue->sendAlerts($doctor);
+            if ($i === 1) {
+                Queue::pushed(SendWhatsAppAlert::class)->firstWhere('event', 'near')->handle($queue);
+                Http::assertSent(fn ($request) => str_contains($request['message'], 'ahead of you: 3'));
+            }
+        }
+        Queue::pushed(SendWhatsAppAlert::class)->firstWhere('event', 'next')->handle($queue);
+        $ticket = $queue->callNext($doctor);
+        $jobs = Queue::pushed(SendWhatsAppAlert::class);
+        $this->assertSame(['confirmed', 'near', 'next', 'called'], $jobs->pluck('event')->all());
+        $jobs->firstWhere('event', 'next')->handle($queue);
+        $jobs->firstWhere('event', 'called')->handle($queue);
+        $ticket->patient->update(['phone' => '6281234567899']);
+        $jobs->firstWhere('event', 'called')->handle($queue);
+        Http::assertSentCount(3);
+    }
+
+    public function test_fonnte_rejection_fails_the_job_but_preserves_the_booking(): void
+    {
+        config(['mediora.fonnte_token' => 'test-token']);
+        Queue::fake();
+        Http::fake(['https://api.fonnte.com/send' => Http::response(['status' => false])]);
+        $this->actingAs($this->user('patient'))->post('/book/1', $this->form(['whatsapp' => '1']))
+            ->assertRedirect('/my-queue');
+        $this->assertSame('booked', Appointment::sole()->status);
+        $this->expectExceptionMessage('Fonnte rejected');
+        Queue::pushed(SendWhatsAppAlert::class)->firstWhere('event', 'confirmed')->handle(app(QueueService::class));
     }
 
     public function test_pages_load_for_each_role(): void

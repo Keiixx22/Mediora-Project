@@ -22,6 +22,13 @@
                 <label>Phone number
                     <input class="field" type="tel" name="phone" value="{{ old('phone', $patient->phone) }}" placeholder="e.g. 0812xxxxxxx" required>
                 </label>
+                @if (filled(config('mediora.fonnte_token')))
+                    <label class="text-body-md">
+                        <input type="checkbox" name="whatsapp" value="1" @checked(old('whatsapp'))>
+                        Send booking reminders and queue updates to this number via WhatsApp.
+                        Fonnte will receive my number and messages for this booking.
+                    </label>
+                @endif
                 <label>Address
                     <textarea class="field" name="address" rows="2" maxlength="500" placeholder="Street, district, city" required>{{ old('address', $patient->address) }}</textarea>
                 </label>

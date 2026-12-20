@@ -10,6 +10,7 @@ use App\Services\QueueService;
 use App\Support\Phone;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class PatientController
@@ -50,6 +51,7 @@ class PatientController
             // Contact details: prefilled from the account, saved back to it below.
             'phone' => ['required', Phone::RULE, Rule::unique('users', 'phone')->ignore($request->user()->id)],
             'address' => 'required|string|max:500',
+            'whatsapp' => 'sometimes|boolean',
             // Intake form for the doctor.
             'complaint' => 'required|string|min:5|max:2000',
             'symptom_duration' => 'nullable|string|max:50',
@@ -66,16 +68,21 @@ class PatientController
             return back()->withErrors(['booking' => 'The shift for today has ended.']);
         }
 
-        $appointment = $queue->book($doctor, $request->user(), $date, intake: [
-            'complaint' => $data['complaint'],
-            'symptom_duration' => $data['symptom_duration'] ?? null,
-            'medical_history' => $data['medical_history'] ?? null,
-            'allergies' => $data['allergies'] ?? null,
-            'current_medications' => $data['current_medications'] ?? null,
-        ]);
+        // Commit the confirmed contact details before notification workers read them.
+        $appointment = DB::transaction(function () use ($queue, $doctor, $request, $data, $date) {
+            $patient = $request->user();
+            $patient->update(['phone' => $data['phone'], 'address' => $data['address']]);
 
-        // Keep the account in sync with what the patient just confirmed.
-        $request->user()->update(['phone' => $data['phone'], 'address' => $data['address']]);
+            return $queue->book($doctor, $patient, $date, intake: [
+                'whatsapp_phone' => filled(config('mediora.fonnte_token')) && $request->boolean('whatsapp')
+                    ? $data['phone'] : null,
+                'complaint' => $data['complaint'],
+                'symptom_duration' => $data['symptom_duration'] ?? null,
+                'medical_history' => $data['medical_history'] ?? null,
+                'allergies' => $data['allergies'] ?? null,
+                'current_medications' => $data['current_medications'] ?? null,
+            ]);
+        });
 
         return redirect()->route('queue')->with('ok', "Booked. Your number is {$appointment->code()}.");
     }

@@ -6,7 +6,9 @@ use Illuminate\Http\Request;
 
 class Phone
 {
-    public const RULE = 'regex:/^62[0-9]{8,13}$/';
+    public const PATTERN = '/^62[0-9]{8,13}$/';
+
+    public const RULE = 'regex:'.self::PATTERN;
 
     public static function normalizeInput(Request $request): void
     {

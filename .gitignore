@@ -27,3 +27,6 @@ Thumbs.db
 /database/*.sqlite
 /database/*.sqlite-journal
 /public/uploads
+.node-version
+.php-version
+.github
