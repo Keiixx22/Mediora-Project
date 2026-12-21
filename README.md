@@ -25,13 +25,15 @@ php artisan migrate --seed
 Di `.env`, pastikan:
 
 ```dotenv
-DB_CONNECTION=sqlite    
+DB_CONNECTION=sqlite
 # DB_DATABASE=  (kosongkan, atau isi path absolut ke database.sqlite)
 ```
 
 ## Menjalankan
 
-Buka satu terminal di folder project dan jalankan:
+Buka dua terminal di folder project.
+
+Terminal 1, server:
 
 ```bash
 php artisan serve
@@ -39,26 +41,17 @@ php artisan serve
 
 Buka `http://127.0.0.1:8000`.
 
-Dengan `APP_ENV=local` dan `QUEUE_CONNECTION=database`, worker email dan WhatsApp otomatis berjalan bersama server. Tekan Ctrl+C untuk menghentikan keduanya. Jika menggunakan server lain tanpa `php artisan serve`, jalankan `php artisan queue:work` di terminal terpisah.
+Terminal 2, antrean email (wajib, supaya email terkirim):
+
+```bash
+php artisan queue:work
+```
 
 Dengan Laragon, cukup Start All lalu buka `http://mediora-project.test`. Dengan Lerd, jalankan `lerd link` lalu buka `https://mediora-project.test`.
 
 ## Email
 
-Saat menjalankan `php artisan serve` dari Ubuntu WSL (NAT) dengan Mailpit terpasang di Laragon, Mediora otomatis menjalankan Mailpit Windows atau memakai instance yang sudah aktif. Gunakan `MEDIORA_OTP_MAILER=smtp`, `MAIL_PORT=1025` dan `MAIL_HOST` berisi IP gateway WSL (172.16–31.x.x) di `.env`. Alamat gateway diperbarui saat server dimulai. Buka [inbox Mailpit](http://127.0.0.1:8025) untuk melihat OTP. Mailpit tetap aktif setelah Ctrl+C agar email masih bisa dibaca.
-
-Untuk email selain OTP, `MAIL_MAILER=log` menulis pesan ke `storage/logs/laravel.log`. Gunakan `MAIL_MAILER=smtp` jika ingin menangkap email tersebut di Mailpit juga.
-
-## WhatsApp via Fonnte (opsional)
-
-1. Hubungkan nomor pengirim lewat [Device di Fonnte](https://docs.fonnte.com/device/) dengan memindai kode QR. Salin token perangkat.
-2. Isi `FONNTE_TOKEN=` di `.env` lokal. Jangan simpan token di Git. Gunakan `QUEUE_CONNECTION=database`.
-3. Jalankan `php artisan migrate` dan `php artisan config:clear`, lalu mulai ulang `php artisan serve`.
-4. Untuk uji coba, gunakan akun demo dengan nomor WhatsApp penerima milik sendiri. Centang opsi WhatsApp saat booking. Periksa pesan di ponsel dan status di Fonnte.
-
-Pilihan ini berlaku per booking dan hanya muncul jika token terisi. Mediora mengirim konfirmasi, pengingat satu jam sebelum awal sesi (jika booking lebih awal), pembaruan saat tersisa maksimal tiga pasien, pemberitahuan giliran berikutnya, panggilan, dan pembatalan. Jika nomor akun berubah, pengiriman untuk nomor lama dihentikan. OTP dan hasil konsultasi tetap melalui email.
-
-Worker harus tetap berjalan. Periksa `php artisan queue:failed` jika ada kegagalan. Cek status pesan di Fonnte sebelum mencoba ulang agar pesan tidak terkirim dua kali.
+Email belum dikirim ke luar. Isinya ditulis ke `storage/logs/laravel.log`. Ubah `MAIL_MAILER` jika ingin memakai SMTP atau Mailpit.
 
 ## Akun demo
 

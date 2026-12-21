@@ -37,12 +37,14 @@
       transition: background-color 1s cubic-bezier(.4,0,.2,1), border-color 1s ease; }
     .af.af-dark .af-foot { --bg: var(--af-bg-d); --ink: var(--af-ink-d); --mute: var(--af-mute-d); --line: var(--af-line-d); --pill: var(--af-pill-d); --knob: var(--af-knob-d); --icon: var(--af-icon-d); border-color: rgba(255,255,255,.06); }
     .af .af-top *, .af .af-bot, .af .af-bot * { transition: color .8s cubic-bezier(.4,0,.2,1), border-color .8s ease, background-color .8s ease; }
-    .af .af-top { display: grid; grid-template-columns: 1.3fr repeat(4, 1fr); gap: 32px; }
+    .af .af-top { display: grid; grid-template-columns: 1.3fr repeat(5, 1fr); gap: 32px; }
     .af .af-brand b { font: 600 17px Inter, sans-serif; color: var(--ink); letter-spacing: -.01em; }
     .af .af-brand p { margin-top: 10px; font: 400 14px/1.55 Inter, sans-serif; color: var(--mute); max-width: 260px; }
     .af .af-col h4 { font: 500 13px Inter, sans-serif; color: var(--ink); margin-bottom: 14px; }
     .af .af-col a { display: block; font: 400 14px Inter, sans-serif; color: var(--mute); margin-bottom: 10px; text-decoration: none; cursor: pointer; }
     .af .af-col a:hover, .af .af-bot a:hover { color: var(--ink); }
+    .af .af-col a.af-contact-emergency { color: var(--ink); font-weight: 500; }
+    .af .af-col .af-hours { display: block; font: 400 12px/1.4 Inter, sans-serif; color: var(--mute); }
     .af .af-bot { display: flex; justify-content: space-between; align-items: center; gap: 16px; font: 400 13px Inter, sans-serif; color: var(--mute); border-top: 1px solid var(--line); padding-top: 14px; margin-top: 36px; }
     .af .af-r { display: flex; align-items: center; gap: 22px; }
     .af .af-bot a { color: var(--mute); text-decoration: none; cursor: pointer; }

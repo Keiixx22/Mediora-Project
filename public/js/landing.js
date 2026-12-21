@@ -565,3 +565,84 @@
     }
   }
 })();
+
+// Smooth Parallax Effect
+(function () {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const elements = document.querySelectorAll('[data-parallax]');
+  if (!elements.length) return;
+
+  let ticking = false;
+
+  const update = () => {
+    const vh = window.innerHeight;
+    elements.forEach((el) => {
+      const speed = parseFloat(el.dataset.parallax) || 0;
+      const scale = el.dataset.parallaxScale || '1';
+      const rect = el.parentElement.getBoundingClientRect();
+      if (rect.bottom < 0 || rect.top > vh) return;
+
+      const offset = -rect.top * speed;
+      el.style.transform = `translate3d(0, ${offset.toFixed(2)}px, 0) scale(${scale})`;
+    });
+    ticking = false;
+  };
+
+  window.addEventListener('scroll', () => {
+    if (!ticking) {
+      requestAnimationFrame(update);
+      ticking = true;
+    }
+  }, { passive: true });
+
+  update();
+})();
+
+// GSAP + ScrollTrigger Enhancements
+(function () {
+  if (typeof gsap === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  if (typeof ScrollTrigger !== 'undefined') {
+    gsap.registerPlugin(ScrollTrigger);
+
+    // Smooth GSAP ScrollTrigger parallax on [data-parallax]
+    document.querySelectorAll('[data-parallax]').forEach((el) => {
+      const speed = parseFloat(el.dataset.parallax) || 0.2;
+      const scale = parseFloat(el.dataset.parallaxScale || '1');
+      gsap.fromTo(
+        el,
+        { y: 0, scale },
+        {
+          y: () => -window.innerHeight * speed * 0.45,
+          scale,
+          ease: 'none',
+          scrollTrigger: {
+            trigger: el.closest('section') || el.parentElement,
+            start: 'top bottom',
+            end: 'bottom top',
+            scrub: true,
+          },
+        }
+      );
+    });
+
+    // Staggered GSAP reveal for doctor cards
+    const cards = gsap.utils.toArray('#directory .doctor-card');
+    if (cards.length) {
+      gsap.from(cards, {
+        y: 32,
+        opacity: 0,
+        duration: 0.9,
+        stagger: 0.12,
+        ease: 'power3.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: '#doctor-grid',
+          start: 'top 85%',
+          once: true,
+        },
+      });
+    }
+  }
+})();
