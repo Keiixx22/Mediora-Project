@@ -24,6 +24,7 @@
     .notes li { margin-bottom: 3px; }
     .foot { padding: 8px 18px 12px; font-size: 9px; color: #7a8a87; }
     .badge { display: inline-block; padding: 1px 7px; border-radius: 8px; background: #e0f2ef; color: #006b5f; font-size: 10px; }
+    .ticket-qr { text-align: center; padding: 4px 0; font-size: 9px; color: #5b6b68; }
 </style>
 </head>
 <body>
@@ -48,6 +49,13 @@
         <tr><td class="k">Fee</td><td class="v">Rp {{ number_format($a->fee, 0, ',', '.') }} <span class="badge">{{ ucfirst($a->payment_status) }}</span></td></tr>
         <tr><td class="k">Booking reference</td><td class="v">#{{ str_pad($a->id, 6, '0', STR_PAD_LEFT) }}</td></tr>
     </table>
+
+    @if ($a->status === 'booked')
+        <div class="ticket-qr">
+            <img src="{{ \App\Support\CheckInCode::image($a) }}" width="82" height="82" alt="Check-in QR code">
+            <div>Scan at reception on your appointment date</div>
+        </div>
+    @endif
 
     <div class="notes">
         <h4>Before you come</h4>

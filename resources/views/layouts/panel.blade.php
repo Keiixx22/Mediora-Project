@@ -17,7 +17,7 @@
                 @if (auth()->user()->role === 'patient') <a href="{{ route('queue') }}">My Queue</a> <a href="{{ route('landing') }}#directory">Find Doctors</a> @endif
                 @if (auth()->user()->role === 'doctor') <a href="{{ route('doctor') }}">Today's Queue</a> @endif
                 @if (in_array(auth()->user()->role, ['admin', 'staff'])) <a href="{{ route('desk') }}">Front Desk</a> @endif
-                @if (auth()->user()->role === 'admin') <a href="{{ route('admin') }}">Manage</a> @endif
+                @if (auth()->user()->role === 'admin') <a href="{{ route('admin.analytics') }}">Analytics</a> <a href="{{ route('admin') }}">Manage</a> @endif
                 @if (auth()->user()->role === 'patient')
                     <a href="{{ route('profile') }}" title="Edit profile" aria-label="Edit profile"
                        class="inline-flex items-center justify-center w-9 h-9 rounded-full overflow-hidden border border-light-outline-variant bg-crisp-white text-light-on-surface hover:border-light-primary {{ request()->routeIs('profile') ? 'ring-2 ring-light-primary' : '' }}">

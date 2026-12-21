@@ -1,7 +1,13 @@
 @extends('layouts.panel')
 @section('title', 'Front desk')
 @section('content')
-<h1>Front desk: {{ $date->format('d M Y') }}</h1>
+<div class="flex flex-wrap items-center justify-between gap-3">
+    <h1>Front desk: {{ $date->format('d M Y') }}</h1>
+    <div class="flex flex-wrap gap-2">
+        <a class="btn" href="{{ route('desk.scanner') }}">Scan QR ticket</a>
+        <a class="btn-alt" href="{{ route('queue-display') }}" target="_blank" rel="noopener">Open waiting-room display</a>
+    </div>
+</div>
 <form class="flex flex-wrap items-end gap-3 mb-4">
     <label>Date<input class="field" type="date" name="date" value="{{ $date->toDateString() }}"></label>
     <label>Doctor<select class="field" name="doctor_id"><option value="">All</option>

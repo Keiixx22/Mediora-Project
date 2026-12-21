@@ -8,6 +8,7 @@ use App\Models\Doctor;
 use App\Models\User;
 use App\Rules\UniqueEmail;
 use App\Support\Phone;
+use App\Support\CheckInCode;
 use App\Services\QueueService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -17,6 +18,34 @@ use Illuminate\Support\Str;
 /** Staff and admin: dashboard, walk-ins, appointment status and billing. */
 class DeskController
 {
+    public function scanner()
+    {
+        return view('pages.check-in');
+    }
+
+    public function checkIn(Request $request)
+    {
+        $data = $request->validate(['token' => 'required|string|max:100']);
+        $appointment = CheckInCode::resolve($data['token']);
+
+        if (! $appointment || ! $appointment->date->isToday()) {
+            return back()->withErrors(['token' => 'Invalid ticket or appointment is not scheduled for today.']);
+        }
+
+        $changed = Appointment::whereKey($appointment->id)->whereDate('date', today())->where('status', 'booked')
+            ->update(['status' => 'checked_in', 'checked_in_at' => now()]);
+
+        if ($changed) {
+            AuditLog::record("QR check-in for appointment #{$appointment->id}");
+            return back()->with('ok', "{$appointment->code()} checked in successfully.");
+        }
+
+        if ($appointment->refresh()->status === 'checked_in') {
+            return back()->with('ok', "{$appointment->code()} is already checked in.");
+        }
+
+        return back()->withErrors(['token' => 'This appointment is no longer eligible for check-in.']);
+    }
     public function index(Request $request)
     {
         $filters = $request->validate(['date' => 'nullable|date', 'doctor_id' => 'nullable|integer']);
@@ -78,6 +107,9 @@ class DeskController
 
         $cancelling = $data['status'] === 'cancelled' && $appointment->status !== 'cancelled';
         $completing = $data['status'] === 'completed' && $appointment->status !== 'completed';
+        if ($data['status'] === 'checked_in' && $appointment->date->isToday() && ! $appointment->checked_in_at) {
+            $data['checked_in_at'] = now();
+        }
         $appointment->update($data);
         AuditLog::record("Appointment #{$appointment->id}: {$data['status']}, {$data['payment_status']}");
 

@@ -6,10 +6,14 @@ use App\Http\Controllers\DeskController;
 use App\Http\Controllers\DoctorController;
 use App\Http\Controllers\PatientController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\QueueDisplayController;
+use App\Http\Controllers\AnalyticsController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [PatientController::class, 'landing'])->name('landing');
 Route::get('/doctors/{doctor}', [PatientController::class, 'showDoctor'])->name('doctors.show');
+Route::get('/queue-display', [QueueDisplayController::class, 'index'])->name('queue-display');
+Route::get('/queue-display/data', [QueueDisplayController::class, 'data'])->name('queue-display.data');
 
 // Authentication: login / register happen in the modal on the landing page.
 Route::redirect('/login', '/?login=1')->name('login');
@@ -63,9 +67,13 @@ Route::middleware('auth')->group(function () {
 
     Route::middleware('role:admin,staff')->prefix('desk')->group(function () {
         Route::get('/', [DeskController::class, 'index'])->name('desk');
+        Route::get('/check-in', [DeskController::class, 'scanner'])->name('desk.scanner');
+        Route::post('/check-in', [DeskController::class, 'checkIn'])->middleware('throttle:60,1')->name('desk.checkin');
         Route::post('/walk-in', [DeskController::class, 'walkIn'])->name('desk.walkin');
         Route::post('/appointments/{appointment}', [DeskController::class, 'update'])->name('desk.update');
     });
+
+    Route::get('/admin/analytics', AnalyticsController::class)->middleware('role:admin')->name('admin.analytics');
 
     Route::middleware('role:admin')->prefix('admin')->controller(AdminController::class)->group(function () {
         Route::get('/', 'index')->name('admin');

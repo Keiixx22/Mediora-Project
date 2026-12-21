@@ -80,6 +80,7 @@ class QueueService
                 'payment_status' => 'paid',
                 'fee' => $doctor->fee,
                 'walk_in' => $walkIn,
+                'checked_in_at' => $walkIn && $date->isToday() ? now() : null,
                 'note' => $overrideReason,
             ]);
         });
@@ -114,7 +115,7 @@ class QueueService
             }
 
             $next = (clone $today)->whereIn('status', Appointment::WAITING)->orderBy('number')->first();
-            $next?->update(['status' => 'in_consultation']);
+            $next?->update(['status' => 'in_consultation', 'called_at' => now()]);
 
             return $next;
         });
