@@ -12,7 +12,8 @@ class Appointment extends Model
 
     protected function casts(): array
     {
-        return ['date' => 'date', 'walk_in' => 'boolean', 'alerted_at' => 'datetime', 'next_alerted_at' => 'datetime', 'result_sent_at' => 'datetime'];
+        return ['date' => 'date', 'walk_in' => 'boolean', 'alerted_at' => 'datetime', 'next_alerted_at' => 'datetime', 'result_sent_at' => 'datetime',
+            'checked_in_at' => 'datetime', 'called_at' => 'datetime'];
     }
 
     public function patient()

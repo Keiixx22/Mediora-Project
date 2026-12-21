@@ -1,7 +1,10 @@
 @extends('layouts.panel')
 @section('title', 'Manage')
 @section('content')
-<h1>Manage</h1>
+<div class="flex flex-wrap items-center justify-between gap-3">
+    <h1>Manage</h1>
+    <a class="btn" href="{{ route('admin.analytics') }}">View analytics</a>
+</div>
 <h2>Departments</h2>
 <div class="card flex flex-col gap-2">
     @foreach ($departments as $dep)

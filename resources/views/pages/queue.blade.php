@@ -25,6 +25,19 @@
                 <p class="mt-2 text-crimson" data-near-msg{{ now()->gte($a->startsAt()) && now()->lt($a->endsAt()) && $position['ahead'] <= config('mediora.alert_threshold') ? '' : ' hidden' }}>Your turn is near. Please head to the hospital.</p>
             @endif
             <a class="btn-alt mt-3 w-fit" href="{{ route('appointment.ticket', $a) }}">Download ticket (PDF)</a>
+            @if ($a->status === 'booked')
+                <details class="mt-3 border-t border-light-outline-variant pt-3" data-ticket-qr>
+                    <summary class="cursor-pointer font-label text-light-primary">Show check-in QR ticket</summary>
+                    <div class="flex flex-col items-center gap-2 py-4">
+                        <img class="rounded-lg border border-light-outline-variant bg-white" width="220" height="220"
+                             src="{{ \App\Support\CheckInCode::image($a) }}" alt="QR code for check-in at reception">
+                        <p class="text-body-sm text-center">Show this QR code to reception on your appointment date.</p>
+                        <label class="w-full">Manual check-in code
+                            <input class="field font-mono text-xs" readonly value="{{ \App\Support\CheckInCode::token($a) }}">
+                        </label>
+                    </div>
+                </details>
+            @endif
             @include('pages.partials.contact-info', ['variant' => 'box'])
         </section>
     @empty
@@ -74,6 +87,8 @@
         // Once the doctor has called this patient (or the booking ended) the countdown no longer applies.
         const cd = card.querySelector('[data-countdown]');
         if (cd) cd.hidden = !['booked', 'checked_in'].includes(data.state);
+        const qr = card.querySelector('[data-ticket-qr]');
+        if (qr) qr.hidden = data.state !== 'booked';
     });
     if (cards.length) {
         setInterval(() => { if (!document.hidden) refresh(); }, 15000);

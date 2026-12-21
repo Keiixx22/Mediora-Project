@@ -45,6 +45,14 @@ Jalankan `php artisan db:seed` saat menyiapkan database baru. Semua akun berikut
 
 Akun demo dapat langsung login dengan email dan kata sandi di lingkungan lokal (`APP_ENV=local`). Akun yang didaftarkan sendiri tetap memerlukan OTP. Ambil kode dari inbox Mailpit atau file `storage/logs/laravel.log` sesuai konfigurasi `MEDIORA_OTP_MAILER`.
 
+## Fitur ruang tunggu
+
+- **Check-in QR** – Pasien membuka QR dari My Queue atau tiket PDF. Staf membuka Scan QR ticket di Front Desk dan memindai dengan kamera, mengunggah gambar, atau memasukkan kode tiket. Kamera memerlukan localhost atau HTTPS.
+- **Display antrean** – Buka Waiting-room display dari Front Desk atau alamat `/queue-display`. Tampilan menggunakan nomor antrean tanpa nama pasien, diperbarui setiap lima detik. Aktifkan voice dan full screen melalui tombol di halaman.
+- **Analytics** – Admin membuka Analytics untuk melihat jumlah kunjungan, pendapatan tercatat, pembatalan, dan rata-rata tunggu pada rentang tanggal yang dipilih. Waktu tunggu hanya dihitung dari kedatangan dan panggilan yang tercatat.
+
+Jika memperbarui dari versi sebelumnya, jalankan `composer install` dan `php artisan migrate` untuk menggunakan fitur ini.
+
 Buka terminal di folder project:
 
 ```bash
