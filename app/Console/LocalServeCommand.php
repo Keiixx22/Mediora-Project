@@ -9,6 +9,7 @@ use Symfony\Component\Process\Process;
 class LocalServeCommand extends ServeCommand
 {
     private ?Process $worker = null;
+    private ?Process $scheduler = null;
 
     private bool $initialized = false;
 
@@ -18,7 +19,10 @@ class LocalServeCommand extends ServeCommand
         if (! $this->initialized) {
             $this->initialized = true;
             // Laravel's signal handler exits directly on Ctrl+C.
-            register_shutdown_function(fn () => $this->worker?->stop(15));
+            register_shutdown_function(function () {
+                $this->scheduler?->stop(10);
+                $this->worker?->stop(15);
+            });
             $this->startMailpit();
         }
 
@@ -56,6 +60,7 @@ class LocalServeCommand extends ServeCommand
     protected function startProcess($hasEnvironment)
     {
         // Also runs when Laravel reloads .env or retries on another port.
+        $this->scheduler?->stop(10);
         $this->worker?->stop(15);
         $server = parent::startProcess($hasEnvironment);
 
@@ -69,6 +74,14 @@ class LocalServeCommand extends ServeCommand
             $this->worker = new Process($command, base_path(), $server->getEnv());
             $this->worker->setTimeout(null)->disableOutput()->start();
             $this->components->info('Starting the email and WhatsApp queue worker.');
+
+            $command = [PHP_BINARY, 'artisan', 'schedule:work'];
+            if ($env = $this->option('env')) {
+                $command[] = '--env='.$env;
+            }
+            $this->scheduler = new Process($command, base_path(), $server->getEnv());
+            $this->scheduler->setTimeout(null)->disableOutput()->start();
+            $this->components->info('Starting the consultation alert scheduler.');
         }
 
         return $server;

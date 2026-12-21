@@ -6,10 +6,12 @@ use App\Models\Appointment;
 use App\Models\AuditLog;
 use App\Models\Doctor;
 use App\Models\User;
+use App\Rules\UniqueEmail;
 use App\Support\Phone;
 use App\Services\QueueService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /** Staff and admin: dashboard, walk-ins, appointment status and billing. */
@@ -48,17 +50,19 @@ class DeskController
             'doctor_id' => 'required|exists:doctors,id',
             'patient_id' => 'nullable|exists:users,id',
             'name' => 'required_without:patient_id|nullable|string|max:100',
-            'email' => 'required_without:patient_id|nullable|email|unique:users',
+            'email' => ['required_without:patient_id', 'nullable', 'email', 'max:255', new UniqueEmail],
             'phone' => ['nullable', Phone::RULE, 'unique:users,phone'],
             'date' => 'required|date|after_or_equal:today',
             'override_reason' => 'nullable|string|max:200',
         ]);
 
-        $patient = ! empty($data['patient_id'])
-            ? User::where('role', 'patient')->findOrFail($data['patient_id'])
-            : User::create(['name' => $data['name'], 'email' => $data['email'], 'phone' => $data['phone'] ?? null, 'password' => Str::random(32)]);
+        $appointment = DB::transaction(function () use ($data, $queue) {
+            $patient = ! empty($data['patient_id'])
+                ? User::where('role', 'patient')->findOrFail($data['patient_id'])
+                : User::create(['name' => $data['name'], 'email' => $data['email'], 'phone' => $data['phone'] ?? null, 'password' => Str::random(32)]);
 
-        $appointment = $queue->book(Doctor::findOrFail($data['doctor_id']), $patient, Carbon::parse($data['date']), true, $data['override_reason'] ?? null);
+            return $queue->book(Doctor::findOrFail($data['doctor_id']), $patient, Carbon::parse($data['date']), true, $data['override_reason'] ?? null);
+        });
         AuditLog::record("Walk-in appointment #{$appointment->id}, cash recorded");
 
         return back()->with('ok', "Walk-in added: {$appointment->code()}.");

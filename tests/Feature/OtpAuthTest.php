@@ -7,6 +7,7 @@ use App\Models\OtpCode;
 use App\Models\User;
 use App\Services\OtpService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -56,6 +57,69 @@ class OtpAuthTest extends TestCase
         $this->post('/login', ['identifier' => 'patient@mediora.test', 'password' => 'nope'])
             ->assertSessionHasErrors('identifier', null, 'login');
         Mail::assertNothingSent();
+    }
+
+    public function test_local_seeded_demo_accounts_skip_login_otp(): void
+    {
+        $this->app['env'] = 'local';
+        $this->withoutMiddleware(ValidateCsrfToken::class);
+
+        foreach ([
+            'patient' => '/my-queue',
+            'admin' => '/desk',
+            'staff' => '/desk',
+            'arya' => '/doctor',
+            'nadia' => '/doctor',
+            'hendrik' => '/doctor',
+            'clarissa' => '/doctor',
+        ] as $name => $path) {
+            $email = "$name@mediora.test";
+            $this->post('/login', ['identifier' => $email, 'password' => 'password'])
+                ->assertRedirect($path);
+            $this->assertAuthenticatedAs(User::where('email', $email)->firstOrFail());
+            $this->get($path)->assertOk();
+            $this->post('/logout')->assertRedirect('/');
+        }
+
+        Mail::assertNothingSent();
+        $this->assertDatabaseCount('otp_codes', 0);
+        $this->post('/login', ['identifier' => 'admin@mediora.test', 'password' => 'incorrect'])
+            ->assertSessionHasErrors('identifier', null, 'login');
+        $this->assertGuest();
+    }
+
+    public function test_local_regular_registrations_and_logins_still_require_otp(): void
+    {
+        $this->app['env'] = 'local';
+        $this->withoutMiddleware(ValidateCsrfToken::class);
+
+        // A reserved-looking address or a submitted flag cannot make a registered account a demo.
+        $this->post('/register', $this->registerData(['email' => 'regular@mediora.test', 'is_demo' => true]))
+            ->assertRedirect('/verify-otp');
+        $this->assertGuest();
+        $this->post('/verify-otp', ['code' => $this->sentCode()])->assertRedirect('/my-queue');
+        $this->assertFalse(User::where('email', 'regular@mediora.test')->firstOrFail()->is_demo);
+        $this->post('/logout');
+        $this->post('/login', ['identifier' => 'regular@mediora.test', 'password' => 'secret123'])
+            ->assertRedirect('/verify-otp');
+        $this->assertGuest();
+        $this->post('/verify-otp', ['code' => $this->sentCode()])->assertRedirect('/my-queue');
+    }
+
+    public function test_demo_email_change_restores_otp_requirement(): void
+    {
+        $this->app['env'] = 'local';
+        $this->withoutMiddleware(ValidateCsrfToken::class);
+        $doctor = User::where('email', 'arya@mediora.test')->firstOrFail();
+        $this->actingAs($doctor)->post('/doctor/profile', [
+            'name' => $doctor->name, 'email' => 'doctor@example.test',
+        ])->assertSessionHasNoErrors();
+        $this->assertFalse($doctor->fresh()->is_demo);
+        $this->post('/logout');
+        $this->post('/login', ['identifier' => 'doctor@example.test', 'password' => 'password'])
+            ->assertRedirect('/verify-otp');
+        $this->assertGuest();
+        Mail::assertSent(OtpMail::class, fn ($mail) => $mail->hasTo('doctor@example.test'));
     }
 
     public function test_wrong_code_is_rejected_and_locks_after_five_tries(): void
@@ -155,6 +219,33 @@ class OtpAuthTest extends TestCase
         // The password still works afterwards (it must not be double-hashed).
         $this->post('/logout');
         $this->post('/login', ['identifier' => 'budi@example.com', 'password' => 'secret123'])->assertRedirect('/verify-otp');
+    }
+
+    public function test_doctor_email_update_normalizes_case_and_login_still_works(): void
+    {
+        $doctor = User::where('email', 'arya@mediora.test')->firstOrFail();
+        $this->actingAs($doctor)->post('/doctor/profile', [
+            'name' => $doctor->name, 'email' => 'Arya@mediora.test',
+        ])->assertSessionHasNoErrors();
+        $this->assertSame('arya@mediora.test', $doctor->fresh()->email);
+        $this->post('/logout');
+        $this->post('/login', ['identifier' => 'ARYA@mediora.test', 'password' => 'password'])
+            ->assertRedirect('/verify-otp');
+        $this->post('/verify-otp', ['code' => $this->sentCode()])->assertRedirect('/doctor');
+        $this->assertAuthenticatedAs($doctor);
+    }
+
+    public function test_legacy_mixed_case_email_can_log_in_and_cannot_be_registered_again(): void
+    {
+        $doctor = User::where('email', 'arya@mediora.test')->firstOrFail();
+        \Illuminate\Support\Facades\DB::table('users')->where('id', $doctor->id)
+            ->update(['email' => 'Arya@mediora.test']);
+        $this->post('/register', $this->registerData(['email' => 'arya@mediora.test']))
+            ->assertSessionHasErrors('email', null, 'register');
+        $this->post('/login', ['identifier' => 'arya@mediora.test', 'password' => 'password'])
+            ->assertRedirect('/verify-otp');
+        $this->post('/verify-otp', ['code' => $this->sentCode()])->assertRedirect('/doctor');
+        $this->assertAuthenticatedAs($doctor);
     }
 
     public function test_code_is_stored_hashed(): void

@@ -6,10 +6,10 @@ use App\Models\Appointment;
 use App\Models\AuditLog;
 use App\Models\DoctorLeave;
 use App\Models\User;
+use App\Rules\UniqueEmail;
 use App\Services\QueueService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\Rule;
 
 class DoctorController
 {
@@ -125,6 +125,10 @@ class DoctorController
     {
         abort_unless($user->role === 'patient', 404);
 
+        $doctor = $request->user()->doctor()->firstOrFail();
+        abort_unless($doctor->appointments()->where('patient_id', $user->id)
+            ->whereNotIn('status', ['cancelled', 'no_show'])->exists(), 403);
+
         $history = Appointment::with('doctor.user', 'doctor.department')
             ->where('patient_id', $user->id)
             ->orderByDesc('date')
@@ -176,7 +180,12 @@ class DoctorController
             'reason' => 'nullable|string|max:255',
         ]);
 
-        $doctor->leaves()->firstOrCreate(['date' => $data['date']], ['reason' => $data['reason'] ?? null]);
+        $leave = $doctor->leaves()->whereDate('date', $data['date'])->first();
+        if ($leave) {
+            $leave->update(['reason' => $data['reason'] ?? null]);
+        } else {
+            $doctor->leaves()->create($data);
+        }
         AuditLog::record("Doctor #{$doctor->id} added leave on {$data['date']}");
 
         return back()->with('ok', 'Leave added.');
@@ -197,7 +206,7 @@ class DoctorController
 
         $data = $request->validate([
             'name' => 'required|string|max:100',
-            'email' => ['required', 'email', Rule::unique('users')->ignore($user->id)],
+            'email' => ['required', 'email', 'max:255', new UniqueEmail($user->id)],
             'title' => 'nullable|string|max:50',
             'license_number' => 'nullable|string|max:100',
             'photo' => 'nullable|string|max:255',

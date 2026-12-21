@@ -29,20 +29,33 @@ DB_CONNECTION=sqlite
 
 **Jalankan `composer setup` hanya untuk instalasi baru.** Perintah itu membuat ulang `APP_KEY`. Untuk proyek yang sudah terpasang, ikuti bagian [memperbarui proyek](#memperbarui-proyek).
 
-Buka dua terminal di folder project.
+## Akun demo
 
-Terminal 1, server:
+Jalankan `php artisan db:seed` saat menyiapkan database baru. Semua akun berikut memakai kata sandi `password`.
+
+| Peran | Email | Halaman |
+| --- | --- | --- |
+| Admin | `admin@mediora.test` | `/admin` |
+| Staf (resepsionis) | `staff@mediora.test` | `/desk` |
+| Pasien | `patient@mediora.test` | `/my-queue` |
+| Dokter umum (Arya) | `arya@mediora.test` | `/doctor` |
+| Dokter jantung (Nadia) | `nadia@mediora.test` | `/doctor` |
+| Dokter anak (Hendrik) | `hendrik@mediora.test` | `/doctor` |
+| Dokter kulit (Clarissa) | `clarissa@mediora.test` | `/doctor` |
+
+Akun demo dapat langsung login dengan email dan kata sandi di lingkungan lokal (`APP_ENV=local`). Akun yang didaftarkan sendiri tetap memerlukan OTP. Ambil kode dari inbox Mailpit atau file `storage/logs/laravel.log` sesuai konfigurasi `MEDIORA_OTP_MAILER`.
+
+Buka terminal di folder project:
 
 ```bash
 php artisan serve
 ```
 
-Dengan konfigurasi bawaan, worker antrean email dan WhatsApp ikut berjalan. Tekan **Ctrl+C** untuk menghentikan server dan worker. Jika memakai server lain, jalankan `php artisan queue:work` di terminal terpisah.
-
-Terminal 2, antrean email (wajib, supaya email terkirim):
+Dengan konfigurasi bawaan, worker email dan WhatsApp serta scheduler pengingat antrean ikut berjalan. Tekan **Ctrl+C** untuk menghentikan ketiganya. Jika memakai server lain, jalankan masing-masing perintah berikut di terminal terpisah.
 
 ```bash
 php artisan queue:work
+php artisan schedule:work
 ```
 
 Periksa file yang berubah dan jalankan tes. Pilih file yang ingin disertakan, misalnya `README.md` untuk perubahan dokumentasi. Sesuaikan nama file dan pesan commit dengan pekerjaanmu.

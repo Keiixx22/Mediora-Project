@@ -1,7 +1,15 @@
 <?php
 
 use App\Models\User;
+use App\Services\QueueService;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Schedule;
+
+Artisan::command('queue:shift-alerts', function (QueueService $queue) {
+    $queue->sendOpenShiftAlerts();
+})->purpose('Send queue alerts for consultations within open shifts');
+
+Schedule::command('queue:shift-alerts')->everyMinute()->withoutOverlapping(5);
 
 // php artisan user:role someone@example.com admin
 Artisan::command('user:role {email} {role : patient|doctor|admin}', function (string $email, string $role) {

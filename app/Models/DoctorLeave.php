@@ -8,7 +8,7 @@ class DoctorLeave extends Model
 {
     public $timestamps = false;
 
-    protected $fillable = ['date'];
+    protected $fillable = ['date', 'reason'];
 
     protected function casts(): array
     {

@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Department;
 use App\Models\Doctor;
 use App\Models\User;
+use App\Rules\UniqueEmail;
 use App\Support\Phone;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -47,7 +48,7 @@ class AdminController
     {
         $data = $request->validate([
             'name' => 'required|string|max:100',
-            'email' => ['required', 'email', Rule::unique('users')->ignore($doctor?->user_id)],
+            'email' => ['required', 'email', 'max:255', new UniqueEmail($doctor?->user_id)],
             'password' => [$doctor ? 'nullable' : 'required', 'min:8'],
             'department_id' => 'required|exists:departments,id',
             'prefix' => 'required|alpha|max:3',
@@ -109,7 +110,7 @@ class AdminController
         Phone::normalizeInput($request);
         $user->update($request->validate([
             'name' => 'required|string|max:100',
-            'email' => ['required', 'email', Rule::unique('users')->ignore($user)],
+            'email' => ['required', 'email', 'max:255', new UniqueEmail($user->id)],
             'phone' => ['nullable', Phone::RULE, Rule::unique('users', 'phone')->ignore($user)],
         ]));
         AuditLog::record("Updated patient #{$user->id}");

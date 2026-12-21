@@ -49,7 +49,7 @@ class DatabaseSeeder extends Seeder
     {
         return User::firstOrCreate(
             ['email' => $email],
-            ['name' => $name, 'role' => $role, 'password' => bcrypt('password')]
+            ['name' => $name, 'role' => $role, 'password' => bcrypt('password'), 'is_demo' => true]
         );
     }
 }

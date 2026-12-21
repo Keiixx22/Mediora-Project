@@ -7,6 +7,7 @@ use App\Models\Appointment;
 use App\Models\Doctor;
 use App\Models\User;
 use App\Notifications\ConsultationResult;
+use App\Notifications\QueueMessage;
 use App\Services\QueueService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -93,6 +94,7 @@ class MedioraTest extends TestCase
         }
         $this->actingAs($this->user('patient'))->post("/book/{$doctor->id}", $this->form(['whatsapp' => '1']))->assertRedirect('/my-queue');
         Queue::assertPushed(SendWhatsAppAlert::class, 1);
+        $this->travelTo('2026-12-07 08:00:00');
         for ($i = 1; $i <= 4; $i++) {
             $queue->callNext($doctor)->update(['status' => 'completed']);
             $queue->sendAlerts($doctor);
@@ -140,6 +142,81 @@ class MedioraTest extends TestCase
         $this->get('/desk')->assertRedirect('/?login=1');
         $this->actingAs($this->user('patient'))->get('/admin')->assertForbidden();
         $this->actingAs($this->user('staff'))->get('/admin')->assertForbidden();
+    }
+
+    public function test_only_a_doctor_assigned_to_the_patient_can_read_their_history(): void
+    {
+        $patient = $this->user('patient');
+        $doctor = $this->user('arya')->doctor;
+        $doctor->appointments()->create([
+            'patient_id' => $patient->id, 'date' => today(), 'number' => 1,
+            'status' => 'completed', 'fee' => 0, 'diagnosis' => 'Confidential demo diagnosis',
+        ]);
+
+        $this->actingAs($this->user('nadia'))->get("/doctor/patients/{$patient->id}")->assertForbidden();
+        $this->actingAs($this->user('arya'))->get("/doctor/patients/{$patient->id}")
+            ->assertOk()->assertSee('Confidential demo diagnosis');
+    }
+
+    public function test_doctor_can_save_and_edit_leave_reason(): void
+    {
+        $doctor = $this->user('arya');
+        $this->actingAs($doctor)->post('/doctor/leave', ['date' => '2026-12-08', 'reason' => 'Conference'])
+            ->assertSessionHasNoErrors();
+        $this->get('/doctor/settings')->assertOk()->assertSee('Conference');
+        $this->post('/doctor/leave', ['date' => '2026-12-08', 'reason' => 'Family event'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Family event', $doctor->doctor->leaves()->sole()->reason);
+    }
+
+    public function test_failed_walkin_does_not_create_a_patient_and_can_be_retried(): void
+    {
+        $doctor = $this->user('arya')->doctor;
+        $data = ['doctor_id' => $doctor->id, 'name' => 'Walk-in', 'email' => 'Walkin@example.test'];
+        $this->actingAs($this->user('staff'))->post('/desk/walk-in', $data + ['date' => '2026-12-13'])
+            ->assertSessionHasErrors('booking');
+        $this->assertDatabaseMissing('users', ['email' => 'walkin@example.test']);
+        $this->assertDatabaseCount('appointments', 0);
+        $this->post('/desk/walk-in', $data + ['date' => '2026-12-14'])->assertSessionHasNoErrors();
+        $this->assertSame('walkin@example.test', Appointment::sole()->patient->email);
+    }
+
+    public function test_patient_in_consultation_has_no_patients_ahead_and_zero_wait(): void
+    {
+        $patient = $this->user('patient');
+        $doctor = $this->user('arya')->doctor;
+        $ticket = $doctor->appointments()->create([
+            'patient_id' => $patient->id, 'date' => today(), 'number' => 1, 'status' => 'in_consultation', 'fee' => 0,
+        ]);
+        $this->actingAs($patient)->getJson("/appointments/{$ticket->id}/status")
+            ->assertOk()->assertJson(['serving' => 'A-001', 'ahead' => 0, 'wait' => 0]);
+    }
+
+    public function test_queue_alerts_wait_until_shift_opens_and_are_only_sent_once(): void
+    {
+        config(['mediora.fonnte_token' => 'test-token']);
+        Queue::fake();
+        Http::fake(['https://api.fonnte.com/send' => Http::response(['status' => true])]);
+        $patient = $this->user('patient');
+        $doctor = $this->user('arya')->doctor;
+        $this->actingAs($patient)->post("/book/{$doctor->id}", $this->form(['whatsapp' => '1']))
+            ->assertRedirect('/my-queue');
+        Notification::assertSentToTimes($patient, QueueMessage::class, 1);
+        Queue::assertNotPushed(SendWhatsAppAlert::class, fn ($job) => $job->event === 'next');
+        $ticket = Appointment::sole();
+        $this->assertNull($ticket->next_alerted_at);
+        (new SendWhatsAppAlert($ticket->id, 'next'))->handle(app(QueueService::class));
+        Http::assertNothingSent();
+
+        $this->travelTo('2026-12-07 08:00:00');
+        $this->assertSame(0, $this->artisan('queue:shift-alerts'));
+        $this->assertSame(0, $this->artisan('queue:shift-alerts'));
+        Notification::assertSentToTimes($patient, QueueMessage::class, 2);
+        Queue::assertPushed(SendWhatsAppAlert::class, fn ($job) => $job->event === 'next');
+        $this->assertSame(1, Queue::pushed(SendWhatsAppAlert::class)->where('event', 'next')->count());
+        $this->assertNotNull($ticket->fresh()->next_alerted_at);
+        Queue::pushed(SendWhatsAppAlert::class)->firstWhere('event', 'next')->handle(app(QueueService::class));
+        Http::assertSentCount(1);
     }
 
     public function test_booking_then_call_next_and_done(): void

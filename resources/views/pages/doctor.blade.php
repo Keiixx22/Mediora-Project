@@ -24,7 +24,11 @@
             <tr>
                 <td class="font-mono">{{ $a->code() }}</td>
                 <td>
-                    <a href="{{ route('doctor.patient', $a->patient_id) }}" class="text-light-primary hover:underline font-medium">{{ $a->patient->name }}</a>
+                    @if (in_array($a->status, ['cancelled', 'no_show']))
+                        <span class="font-medium">{{ $a->patient->name }}</span>
+                    @else
+                        <a href="{{ route('doctor.patient', $a->patient_id) }}" class="text-light-primary hover:underline font-medium">{{ $a->patient->name }}</a>
+                    @endif
                     @if ($a->patient->birth_date), {{ $a->patient->birth_date->age }} y, {{ $a->patient->gender }}@endif
                     <div>@include('pages.partials.intake', ['a' => $a])</div>
                 </td>
@@ -112,6 +116,9 @@
         tbody.innerHTML = items.map(a => {
             const ageGender = a.patient_age ? `, ${a.patient_age} y, ${esc(a.patient_gender)}` : '';
             const waiting = ['booked', 'checked_in'].includes(a.status);
+            const patient = ['cancelled', 'no_show'].includes(a.status)
+                ? `<span class="font-medium">${esc(a.patient_name)}</span>`
+                : `<a href="${a.patient_url}" class="text-light-primary hover:underline font-medium">${esc(a.patient_name)}</a>`;
             let actions = '';
             if (a.status === 'in_consultation') {
                 actions += `<button type="button" class="btn-alt js-status-btn" data-url="${a.update_url}" data-status="completed">Done</button>`;
@@ -129,7 +136,7 @@
             }
             return `<tr>
                 <td class="font-mono">${esc(a.code)}</td>
-                <td><a href="${a.patient_url}" class="text-light-primary hover:underline font-medium">${esc(a.patient_name)}</a>${ageGender}${intake}</td>
+                <td>${patient}${ageGender}${intake}</td>
                 <td>${esc(a.label)}</td>
                 <td>
                     <details class="text-body-md">

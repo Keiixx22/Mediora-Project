@@ -5,7 +5,7 @@
 <div class="grid gap-4 md:grid-cols-2">
     @forelse ($active as $a)
         @php($position = $positions[$a->id])
-        <section class="card" data-status-url="{{ route('appointment.status', $a) }}">
+        <section class="card" data-status-url="{{ route('appointment.status', $a) }}" data-state="{{ $a->status }}" data-ahead="{{ $position['ahead'] }}">
             <p>{{ $a->doctor->user->name }}, {{ $a->date->format('d M Y') }}</p>
             <p class="font-mono text-mono-xl">{{ $a->code() }}</p>
             <p>Status: <strong data-f="status">{{ $a->label() }}</strong></p>
@@ -21,9 +21,8 @@
                     <p class="font-mono text-2xl" data-cd-text>--</p>
                 </div>
             @endif
-            @if ($a->date->isToday() && $a->status !== 'in_consultation' && $position['ahead'] <= config('mediora.alert_threshold'))
-                {{-- Hidden until the consultation hours start; the countdown script reveals it. --}}
-                <p class="mt-2 text-crimson" data-near-msg{{ now()->gte($a->startsAt()) ? '' : ' hidden' }}>Your turn is near. Please head to the hospital.</p>
+            @if (in_array($a->status, \App\Models\Appointment::WAITING))
+                <p class="mt-2 text-crimson" data-near-msg{{ now()->gte($a->startsAt()) && now()->lt($a->endsAt()) && $position['ahead'] <= config('mediora.alert_threshold') ? '' : ' hidden' }}>Your turn is near. Please head to the hospital.</p>
             @endif
             <a class="btn-alt mt-3 w-fit" href="{{ route('appointment.ticket', $a) }}">Download ticket (PDF)</a>
             @include('pages.partials.contact-info', ['variant' => 'box'])
@@ -64,10 +63,13 @@
 <script>
     // Refresh queue position every 15 seconds.
     const cards = document.querySelectorAll('[data-status-url]');
+    const alertThreshold = @json(config('mediora.alert_threshold'));
     const refresh = () => cards.forEach(async (card) => {
         const res = await fetch(card.dataset.statusUrl, { headers: { Accept: 'application/json' } });
         if (!res.ok) return;
         const data = await res.json();
+        card.dataset.state = data.state;
+        card.dataset.ahead = data.ahead;
         card.querySelectorAll('[data-f]').forEach((el) => { el.textContent = data[el.dataset.f]; });
         // Once the doctor has called this patient (or the booking ended) the countdown no longer applies.
         const cd = card.querySelector('[data-countdown]');
@@ -99,9 +101,12 @@
             text.textContent = (d ? d + 'd ' : '') + pad(h) + 'h ' + pad(m) + 'm ' + pad(s) + 's';
         } else {
             text.textContent = now < end ? 'Consultation hours have started.' : 'Consultation hours have ended.';
-            const near = el.closest('section').querySelector('[data-near-msg]');
-            if (near) near.hidden = false;
         }
+        const card = el.closest('section');
+        const near = card.querySelector('[data-near-msg]');
+        if (near) near.hidden = before || now >= end
+            || !['booked', 'checked_in'].includes(card.dataset.state)
+            || Number(card.dataset.ahead) > alertThreshold;
     });
     tick();
     if (countdowns.length) setInterval(tick, 1000);

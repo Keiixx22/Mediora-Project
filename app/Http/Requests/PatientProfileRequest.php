@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Support\Phone;
+use App\Rules\UniqueEmail;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -25,7 +26,7 @@ class PatientProfileRequest extends FormRequest
             'gender' => ['required', Rule::in(['male', 'female'])],
             'address' => ['required', 'string', 'max:500'],
             'phone' => ['required', Phone::RULE, Rule::unique('users', 'phone')->ignore($this->user()?->id)],
-            'email' => ['required', 'email:rfc', 'max:255', Rule::unique('users', 'email')->ignore($this->user()?->id)],
+            'email' => ['required', 'email:rfc', 'max:255', new UniqueEmail($this->user()?->id)],
         ];
     }
 
