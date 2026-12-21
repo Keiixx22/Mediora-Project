@@ -84,7 +84,7 @@ class SendWhatsAppAlert implements ShouldQueue
             return $ticket->status === 'booked' && $ticket->startsAt()->isFuture()
                 ? "Reminder for {$code} on {$date}. The session starts at {$ticket->doctor->shift_start} WIB." : null;
         }
-        if (! $ticket->date->isToday()) {
+        if (! $ticket->date->isToday() || now()->lt($ticket->startsAt())) {
             return null;
         }
         if ($this->event === 'next') {

@@ -2,14 +2,16 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 
 class User extends Authenticatable
 {
     use Notifiable;
 
-    // "role" is deliberately not fillable: registration always creates a patient.
+    // Role and demo status are managed by the application, never by profile or registration input.
     protected $fillable = [
         'name',
         'birth_date',
@@ -23,12 +25,33 @@ class User extends Authenticatable
 
     protected $hidden = ['password', 'remember_token'];
 
+    public function setEmailAttribute(string $email): void
+    {
+        $normalized = Str::lower(trim($email));
+        if ($this->exists && $this->is_demo && Str::lower($this->getOriginal('email')) !== $normalized) {
+            $this->attributes['is_demo'] = false;
+        }
+        $this->attributes['email'] = $normalized;
+    }
+
+    public function scopeWithEmail(Builder $query, string $email): Builder
+    {
+        return $query->whereRaw('LOWER(email) = ?', [Str::lower(trim($email))]);
+    }
+
     protected function casts(): array
     {
         return [
             'birth_date' => 'date',
             'password' => 'hashed',
+            'is_demo' => 'boolean',
         ];
+    }
+
+    public function canSkipLoginOtp(): bool
+    {
+        return app()->isLocal() && $this->is_demo
+            && str_ends_with(Str::lower($this->email), '@mediora.test');
     }
 
     public function doctor()

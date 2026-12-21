@@ -36,7 +36,7 @@ class QueueService
 
         return $appointments->mapWithKeys(function (Appointment $ticket) use ($counts) {
             $row = $counts->get($ticket->id);
-            $ahead = (int) ($row->ahead ?? 0);
+            $ahead = in_array($ticket->status, Appointment::WAITING, true) ? (int) ($row->ahead ?? 0) : 0;
 
             return [$ticket->id => [
                 'status' => $ticket->label(),
@@ -130,6 +130,11 @@ class QueueService
     /** Notify patients who are close to their turn. */
     public function sendAlerts(Doctor $doctor): void
     {
+        $time = now()->format('H:i');
+        if ($time < $doctor->shift_start || $time >= $doctor->shift_end) {
+            return;
+        }
+
         $today = $doctor->appointments()->whereDate('date', today());
         $serving = (clone $today)->where('status', 'in_consultation')->count();
         $threshold = config('mediora.alert_threshold');
@@ -142,24 +147,34 @@ class QueueService
             $ahead = $index + $serving;
 
             if ($index === 0 && ! $a->next_alerted_at) {
-                if (! Appointment::whereKey($a->id)->whereNull('next_alerted_at')
+                if (! Appointment::whereKey($a->id)->whereIn('status', Appointment::WAITING)->whereNull('next_alerted_at')
                     ->update(['next_alerted_at' => now(), 'alerted_at' => $a->alerted_at ?? now()])) {
                     continue;
                 }
                 SendWhatsAppAlert::enqueue($a, 'next');
                 $a->patient->notify(new QueueMessage("You're next", "Queue number {$a->code()}: please be ready."));
-            } elseif ($ahead <= $threshold && ! $a->alerted_at) {
+            } elseif ($ahead <= $threshold && ! $a->alerted_at
+                && Appointment::whereKey($a->id)->whereIn('status', Appointment::WAITING)->whereNull('alerted_at')->update(['alerted_at' => now()])) {
                 $a->patient->notify(new QueueMessage('Your turn is near', "Queue number {$a->code()}: {$ahead} patients ahead of you."));
-                $a->update(['alerted_at' => now()]);
             }
 
             if ($index > 0 && $ahead <= SendWhatsAppAlert::NEAR_THRESHOLD && $a->whatsapp_phone
                 && ! $a->whatsapp_near_at && filled(config('mediora.fonnte_token'))
-                && Appointment::whereKey($a->id)->whereNull('whatsapp_near_at')->whereNull('next_alerted_at')
+                && Appointment::whereKey($a->id)->whereIn('status', Appointment::WAITING)->whereNull('whatsapp_near_at')->whereNull('next_alerted_at')
                     ->update(['whatsapp_near_at' => now()])) {
                 SendWhatsAppAlert::enqueue($a, 'near');
             }
         }
+    }
+
+    /** Check waiting queues when shifts open, even if no one has taken an action yet. */
+    public function sendOpenShiftAlerts(): void
+    {
+        $time = now()->format('H:i');
+        Doctor::where('shift_start', '<=', $time)->where('shift_end', '>', $time)
+            ->whereHas('appointments', fn ($query) => $query->whereDate('date', today())
+                ->whereIn('status', Appointment::WAITING))
+            ->each(fn (Doctor $doctor) => $this->sendAlerts($doctor));
     }
 
     /**

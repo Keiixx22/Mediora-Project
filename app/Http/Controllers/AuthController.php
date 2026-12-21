@@ -54,6 +54,7 @@ class AuthController extends Controller
         ]);
 
         $identifier = trim($request->input('identifier'));
+        $originalIdentifier = $identifier;
 
         if (str_contains($identifier, '@')) {
             $field = 'email';
@@ -82,7 +83,15 @@ class AuthController extends Controller
         $credentials = [$field => $identifier, 'password' => $request->input('password')];
 
         $provider = Auth::getProvider();
-        $user = $provider->retrieveByCredentials($credentials);
+        if ($field === 'email') {
+            // Older accounts may have mixed-case addresses in the database.
+            $matches = User::withEmail($identifier)->get();
+            $user = $matches->count() === 1
+                ? $matches->first()
+                : $matches->firstWhere('email', '===', $originalIdentifier);
+        } else {
+            $user = $provider->retrieveByCredentials($credentials);
+        }
 
         if (! $user || ! $provider->validateCredentials($user, $credentials)) {
             RateLimiter::hit($accountKey, self::LOCK_SECONDS);
@@ -95,7 +104,7 @@ class AuthController extends Controller
 
         RateLimiter::clear($accountKey);
 
-        if (config('mediora.otp.enabled')) {
+        if (config('mediora.otp.enabled') && ! $user->canSkipLoginOtp()) {
             // Password is right; now prove access to the mailbox.
             return $this->startOtp($request, 'login', $user->email, $user->name, [
                 'user_id'  => $user->id,
@@ -103,6 +112,7 @@ class AuthController extends Controller
             ], 'login');
         }
 
+        $request->session()->forget('otp.pending');
         Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
 
@@ -154,7 +164,7 @@ class AuthController extends Controller
         if ($pending['purpose'] === 'register') {
             $data = $pending['data'];
 
-            if (User::where('email', $data['email'])->orWhere('phone', $data['phone'])->exists()) {
+            if (User::withEmail($data['email'])->orWhere('phone', $data['phone'])->exists()) {
                 $request->session()->forget('otp.pending');
 
                 return redirect()->route('landing', ['login' => 1])
