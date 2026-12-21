@@ -40,6 +40,7 @@
     @if ($errors->any()) <div role="alert" class="card mb-4 text-crimson">@foreach ($errors->all() as $e)<p>{{ $e }}</p>@endforeach</div> @endif
     @yield('content')
 </main>
+@include('pages.partials.contact-info', ['variant' => 'panel'])
 @stack('scripts')
 <script src="{{ asset('js/liquid-glass.js') }}?v={{ filemtime(public_path('js/liquid-glass.js')) }}"></script>
 </body>

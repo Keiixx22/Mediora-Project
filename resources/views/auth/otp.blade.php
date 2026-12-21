@@ -60,6 +60,7 @@
         </form>
       </div>
       <p class="font-body text-body-sm text-light-outline -mt-2">Can't find it? Check your spam folder.</p>
+      @include('pages.partials.contact-info', ['variant' => 'compact'])
     </div>
   </main>
 </div>

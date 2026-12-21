@@ -136,7 +136,12 @@ class PatientController
         abort_unless($appointment->patient_id === $request->user()->id, 403);
 
         if (! $appointment->cancellable()) {
-            return back()->withErrors(['booking' => 'Too late to cancel online. Please contact the hospital.']);
+            $callCentre = config('mediora.contact.call_centre');
+            $message = $callCentre
+                ? "Too late to cancel online. Please contact the hospital call centre at {$callCentre}."
+                : 'Too late to cancel online. Please contact the hospital.';
+
+            return back()->withErrors(['booking' => $message]);
         }
 
         $queue->cancel($appointment);

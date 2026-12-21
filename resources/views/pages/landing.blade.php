@@ -153,7 +153,7 @@
     <section id="hero" class="relative min-h-[1024px] flex flex-col justify-between overflow-hidden bg-obsidian px-6 md:px-12 py-10" data-stitch-vh="min-h-[1024px]===min-h-screen">
       <!-- Hospital entrance -->
       <div class="absolute inset-0 z-0">
-        <img src="{{ asset('images/hospital-entrance.webp') }}" alt="" fetchpriority="high" data-parallax class="parallax-media w-full h-full object-cover">
+        <img src="{{ asset('images/hospital-entrance.webp') }}" alt="" fetchpriority="high" data-parallax="0.28" data-parallax-scale="1.1" class="parallax-media w-full h-full object-cover will-change-transform">
         <div class="hero-shade absolute inset-0"></div>
       </div>
 
@@ -164,7 +164,7 @@
       </header>
 
       <!-- Hero Centerpiece -->
-      <div class="relative z-10 max-w-5xl mx-auto text-center my-auto flex flex-col items-center gap-8 py-12">
+      <div data-parallax="-0.1" class="relative z-10 max-w-5xl mx-auto text-center my-auto flex flex-col items-center gap-8 py-12 will-change-transform">
         <!-- Subtle Floating Live-Queue Preview Badge -->
         <div data-reveal="scale" class="inline-flex items-center gap-2.5 px-4 py-2 rounded-full bg-obsidian/70 backdrop-blur-md border border-obsidian-text/25 text-obsidian-text">
           <span class="w-2 h-2 rounded-full bg-soft-mint animate-mint-pulse" aria-hidden="true"></span>
@@ -393,6 +393,10 @@
               <a href="#hero">Privacy</a>
               <a href="#hero">Terms</a>
             </div>
+            <div class="af-col" data-reveal>
+              <h4>Contact</h4>
+              @include('pages.partials.contact-info', ['variant' => 'landing'])
+            </div>
           </div>
           <div class="af-bot" data-reveal="fade">
             <div>© 2026 MEDIORA Healthcare</div>
@@ -520,5 +524,7 @@
 
 @push('scripts')
     <script src="{{ asset('js/liquid-glass.js') }}?v={{ filemtime(public_path('js/liquid-glass.js')) }}"></script>
+    <script src="{{ asset('js/vendor/gsap.min.js') }}"></script>
+    <script src="{{ asset('js/vendor/ScrollTrigger.min.js') }}"></script>
     <script src="{{ asset('js/landing.js') }}?v={{ filemtime(public_path('js/landing.js')) }}"></script>
 @endpush

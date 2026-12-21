@@ -34,6 +34,8 @@
                 </label>
             </fieldset>
 
+            @include('pages.partials.contact-info', ['variant' => 'notice'])
+
             <fieldset class="grid gap-3">
                 <legend class="text-label-lg mb-1">Health information</legend>
                 <p class="text-body-md text-light-on-surface-variant">This helps the doctor prepare before your visit.</p>

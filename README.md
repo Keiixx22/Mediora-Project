@@ -20,38 +20,18 @@ git switch -c fitur/pencarian-dokter
 
 Jika repositori privat, minta akses GitHub dari pemilik proyek dan terima undangannya terlebih dahulu.
 
-### 2. Instal sekali di folder baru
-
-Perintah berikut sama untuk PowerShell, WSL, Linux, dan macOS.
-
-```bash
-composer setup
-php artisan db:seed
-php artisan serve
+```dotenv
+DB_CONNECTION=sqlite
+# DB_DATABASE=  (kosongkan, atau isi path absolut ke database.sqlite)
 ```
 
 `composer setup` memasang dependensi, menyalin `.env.example` ke `.env` jika belum ada, membuat `APP_KEY`, menyiapkan `database/database.sqlite`, dan menjalankan migrasi. `db:seed` menambahkan akun demo serta jadwal dokter.
 
 **Jalankan `composer setup` hanya untuk instalasi baru.** Perintah itu membuat ulang `APP_KEY`. Untuk proyek yang sudah terpasang, ikuti bagian [memperbarui proyek](#memperbarui-proyek).
 
-### 3. Coba login
+Buka dua terminal di folder project.
 
-Buka [Mediora](http://127.0.0.1:8000) atau alamat yang muncul di terminal. Klik **Login** dan gunakan salah satu akun berikut. Kata sandi semua akun demo adalah `password`.
-
-| Peran | Email | Halaman |
-| --- | --- | --- |
-| Pasien | `patient@mediora.test` | `/my-queue` |
-| Dokter | `arya@mediora.test` | `/doctor` |
-| Staf | `staff@mediora.test` | `/desk` |
-| Admin | `admin@mediora.test` | `/admin` |
-
-**Di mana kode OTP?** Buka `storage/logs/laravel.log` di editor dan cari kemunculan terakhir `your verification code is`. Masukkan enam digit setelah teks tersebut dalam 10 menit. Gunakan kode terbaru untuk akunmu. Pengaturan awal menyimpan email di komputer sendiri sehingga kamu bisa langsung mencoba login tanpa akun layanan eksternal.
-
-Untuk mencoba alur antrean, masuk sebagai pasien dan pesan jadwal Dr. Arya. Buka jendela privat, masuk sebagai dokter Arya, lalu panggil pasien jika jadwalnya hari ini.
-
-## Menjalankan kembali
-
-Dari folder `Mediora-Project`, cukup jalankan satu perintah setiap kali mulai bekerja.
+Terminal 1, server:
 
 ```bash
 php artisan serve
@@ -59,7 +39,11 @@ php artisan serve
 
 Dengan konfigurasi bawaan, worker antrean email dan WhatsApp ikut berjalan. Tekan **Ctrl+C** untuk menghentikan server dan worker. Jika memakai server lain, jalankan `php artisan queue:work` di terminal terpisah.
 
-## Mengirim perubahan
+Terminal 2, antrean email (wajib, supaya email terkirim):
+
+```bash
+php artisan queue:work
+```
 
 Periksa file yang berubah dan jalankan tes. Pilih file yang ingin disertakan, misalnya `README.md` untuk perubahan dokumentasi. Sesuaikan nama file dan pesan commit dengan pekerjaanmu.
 
@@ -73,23 +57,7 @@ git commit -m "Perjelas panduan instalasi"
 git push -u origin HEAD
 ```
 
-`HEAD` mengacu ke branch yang sedang aktif. Pastikan `git status` menunjukkan branch milikmu. Buka GitHub dan buat **pull request** dengan `pandu` sebagai tujuan dan branch milikmu sebagai sumber. Jika tidak punya akses push, minta akses kolaborator atau gunakan fork.
-
-Jangan commit `.env`, kunci aplikasi, token, log OTP, database lokal, atau data pasien. Bagikan pengaturan baru melalui `.env.example` dengan nilai contoh yang aman.
-
-## Memperbarui proyek
-
-Simpan perubahan lokal dalam commit terlebih dahulu. Dari branch milikmu, ambil perubahan terbaru dari `pandu`. Jika Git melaporkan konflik, selesaikan konflik sebelum melanjutkan.
-
-```bash
-git fetch origin
-git merge origin/pandu
-composer install
-php artisan migrate
-php artisan serve
-```
-
-Setiap komputer memiliki database sendiri. Jika ada variabel baru di `.env.example`, tambahkan yang diperlukan ke `.env` tanpa menimpa kunci dan kredensial lokal.
+Email belum dikirim ke luar. Isinya ditulis ke `storage/logs/laravel.log`. Ubah `MAIL_MAILER` jika ingin memakai SMTP atau Mailpit.
 
 ## Mengubah tampilan
 
@@ -122,18 +90,5 @@ Buka [inbox Mailpit](http://127.0.0.1:8025). Ubah juga `MAIL_MAILER=smtp` jika i
 
 ### WhatsApp melalui Fonnte
 
-Biarkan `FONNTE_TOKEN` kosong untuk menonaktifkan WhatsApp. Untuk mengujinya, hubungkan nomor pengirim melalui [Device di Fonnte](https://docs.fonnte.com/device/) dan isi token perangkat hanya di `.env` lokal. Saat booking, gunakan nomor penerima milik sendiri dan centang opsi WhatsApp. Pesan sungguhan akan terkirim dan memakai kuota.
-
-Persetujuan berlaku per booking. Pesan mencakup konfirmasi, pengingat satu jam sebelum sesi untuk booking yang dibuat cukup awal, pemberitahuan saat tersisa maksimal tiga pasien, giliran berikutnya, panggilan, dan pembatalan. OTP serta hasil konsultasi tetap lewat email.
-
-## Jika ada kendala
-
-| Gejala | Langkah pertama |
-| --- | --- |
-| `Repository not found` | Pastikan akun GitHub memiliki akses dan URL benar. |
-| Composer menolak versi PHP atau ekstensi | Periksa `php -v`, `php --ini` dan `composer check-platform-reqs --lock` di terminal yang sama. |
-| `could not find driver` | Aktifkan `pdo_sqlite` pada PHP CLI. |
-| `no such table` | Jalankan `php artisan migrate`, lalu `php artisan db:seed` jika akun demo belum tersedia. |
-| OTP tidak terlihat | Cek `MEDIORA_OTP_MAILER`. Gunakan `log` untuk file log atau `smtp` untuk Mailpit. |
-| `419 Page Expired` | Pastikan migrasi sudah dijalankan. Gunakan satu alamat situs secara konsisten, muat ulang formulir dan coba lagi. |
-| Notifikasi antrean gagal | Periksa terminal worker dan `php artisan queue:failed`. Cek riwayat Fonnte sebelum mengirim ulang. |
+- `.env` dan `database/database.sqlite` tidak ikut di Git. Setiap device punya database sendiri.
+- Setelah `git pull`, jalankan `php artisan migrate` jika ada migrasi baru.

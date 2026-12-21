@@ -26,6 +26,7 @@
                 <p class="mt-2 text-crimson" data-near-msg{{ now()->gte($a->startsAt()) ? '' : ' hidden' }}>Your turn is near. Please head to the hospital.</p>
             @endif
             <a class="btn-alt mt-3 w-fit" href="{{ route('appointment.ticket', $a) }}">Download ticket (PDF)</a>
+            @include('pages.partials.contact-info', ['variant' => 'box'])
         </section>
     @empty
         <p>No active booking. <a class="underline" href="{{ route('landing') }}#directory">Find a doctor</a></p>
