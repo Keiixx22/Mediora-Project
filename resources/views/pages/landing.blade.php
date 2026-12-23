@@ -5,7 +5,6 @@
 
 @push('head')
   <meta name="description" content="Choose a doctor at Mediora Hospital, book a visit and track your queue number and estimated wait.">
-  <link rel="preload" as="font" type="font/woff2" href="{{ asset('fonts/manrope.woff2') }}" crossorigin>
   <link rel="preload" as="image" href="{{ asset('images/mediora-campus.webp') }}">
   <link rel="stylesheet" href="{{ asset('css/landing.css') }}?v={{ filemtime(public_path('css/landing.css')) }}">
 @endpush
@@ -17,11 +16,6 @@
     $queueLabel = $patient ? 'My queue' : 'Queue display';
   @endphp
   <svg class="icon-library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
-    <symbol id="mark" viewBox="0 0 40 40">
-      <path fill="#008d89" d="M13 13V6a6 6 0 0 1 6-6h8v13h7a6 6 0 0 1 6 6v8H27v7a6 6 0 0 1-6 6h-8V27H6a6 6 0 0 1-6-6v-8Z"/>
-      <path fill="#29c5b4" d="M13 13V6a6 6 0 0 1 6-6h8v13L13 27Z"/>
-      <path fill="#086b70" d="M13 27l14-14v14Z"/>
-    </symbol>
     <symbol id="i-up-right" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></symbol>
@@ -34,7 +28,7 @@
   </svg>
   @if (! $errors->register->any() && ! $errors->login->any() && ! request()->has('login'))
     <div id="mediora-preloader" hidden aria-hidden="true">
-      <svg class="brand-mark"><use href="#mark"/></svg> Mediora
+      Mediora
     </div>
     <script>
       try {
@@ -51,7 +45,7 @@
   <a class="skip-link" href="#directory">Skip to doctor booking</a>
   <header class="site-header">
     <div class="wrap topbar">
-      <a href="#hero" class="brand"><svg class="brand-mark" aria-hidden="true"><use href="#mark"/></svg>Mediora</a>
+      <a href="#hero" class="brand">Mediora</a>
       <nav id="site-links" aria-label="Main navigation">
         <a href="#hero" aria-current="location">Home</a>
         <a href="#directory">Find a doctor</a>
@@ -188,9 +182,15 @@
       </div>
     </section>
     <section id="guide" class="content-section">
-      <div class="wrap">
-        <p class="eyebrow">Your visit</p>
-        <h2>How it works</h2>
+      <div class="wrap journey">
+        <div class="journey-heading">
+          <p class="eyebrow">Your visit</p>
+          <h2>How it works</h2>
+          <svg viewBox="0 0 350 92" class="heartbeat" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path id="pulse-path" d="M2 48H54L64 39L75 48H104L119 61L139 4L161 88L183 31L199 48H237C254 48 256 32 274 32S295 48 316 48H348"/>
+            <use href="#pulse-path" class="pulse-trace"/>
+          </svg>
+        </div>
         <ol class="steps">
           <li><h3>Choose your doctor</h3><p>Filter by department or day. Open a doctor’s profile to see their schedule and consultation fee.</p>
             <a href="#directory" class="text-link">Find a doctor <svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></li>
@@ -204,7 +204,7 @@
   </main>
   <footer class="site-footer">
     <div class="wrap">
-      <a class="brand" href="#hero"><svg class="brand-mark" aria-hidden="true"><use href="#mark"/></svg>Mediora</a>
+      <a class="brand" href="#hero">Mediora</a>
       <div class="contact">@include('pages.partials.contact-info', ['variant' => 'landing'])</div>
       <a class="text-link" href="#hero">Back to top <svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></a>
     </div>

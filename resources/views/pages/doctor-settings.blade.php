@@ -1,7 +1,7 @@
 @extends('layouts.panel')
 @section('title', 'Doctor Settings')
 @section('content')
-<div class="flex items-center justify-between mb-4">
+<div class="dashboard-top flex items-center justify-between">
     <h1>Schedule, Leave &amp; Profile</h1>
     <a href="{{ route('doctor') }}" class="btn-alt">Back to Queue</a>
 </div>

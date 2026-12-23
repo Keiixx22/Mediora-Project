@@ -3,7 +3,6 @@
 @tailwind utilities;
 
 @layer components {
-  .panel { @apply min-h-screen bg-editorial-cream text-light-on-surface font-body antialiased; }
   :where(.panel) h1 { @apply font-display text-headline-lg mb-6; }
   :where(.panel) h2 { @apply font-headline text-headline-md mt-10 mb-4; }
   :where(.panel) .card { @apply rounded-xl bg-crisp-white border border-light-outline-variant p-5 shadow-sm; }

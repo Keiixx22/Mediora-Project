@@ -253,7 +253,7 @@
         import(canvas.dataset.module),
         document.fonts.load('800 32px Manrope').catch(() => {}),
       ]);
-      tour = module.hospital(canvas, context);
+      tour = await module.hospital(canvas, context);
       layout();
     } catch (error) {
       failed = true;

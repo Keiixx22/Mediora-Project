@@ -1,8 +1,8 @@
 @extends('layouts.panel')
 @section('title', 'Manage')
 @section('content')
-<div class="flex flex-wrap items-center justify-between gap-3">
-    <h1>Manage</h1>
+<div class="dashboard-top flex items-center justify-between">
+    <div><p class="kicker">Administration</p><h1>Hospital management</h1></div>
     <a class="btn" href="{{ route('admin.analytics') }}">View analytics</a>
 </div>
 <h2>Departments</h2>

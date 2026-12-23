@@ -1,19 +1,30 @@
 @extends('layouts.panel')
 @section('title', 'Confirm booking')
 @section('content')
-<div class="card max-w-xl mx-auto flex flex-col gap-3">
-    <h1>{{ $doctor->user->name }}</h1>
-    <p>{{ $doctor->department->name }}. {{ $doctor->dayNames() }}, {{ $doctor->shift_start }} to {{ $doctor->shift_end }} WIB.</p>
+<div class="booking-layout">
+    <aside class="card booking-summary">
+        <p class="kicker">Appointment</p>
+        <h1>{{ $doctor->user->name }}</h1>
+        <p class="subtext">{{ $doctor->department->name }}</p>
+        <dl>
+            <dt>Practice schedule</dt>
+            <dd>{{ $doctor->dayNames() }}<br>{{ $doctor->shift_start }} – {{ $doctor->shift_end }} WIB</dd>
+            @if ($date)
+                <dt>Next available date</dt>
+                <dd>{{ $date->format('l, d M Y') }}</dd>
+                <dt>Consultation fee</dt>
+                <dd class="fee">Rp {{ number_format($doctor->fee, 0, ',', '.') }}</dd>
+            @endif
+        </dl>
+        <a class="return-link" href="{{ route('landing') }}#directory">← Choose another doctor</a>
+    </aside>
     @if ($date)
-        <p>Next available date: <strong>{{ $date->format('l, d M Y') }}</strong></p>
-        <p>Fee: <strong>Rp {{ number_format($doctor->fee, 0, ',', '.') }}</strong></p>
-
-        <form method="post" action="{{ route('book', $doctor) }}" class="grid gap-3">
+        <form method="post" action="{{ route('book', $doctor) }}" class="booking-form">
             @csrf
             <input type="hidden" name="date" value="{{ $date->toDateString() }}">
 
-            <fieldset class="grid gap-3">
-                <legend class="text-label-lg mb-1">Patient details</legend>
+            <fieldset class="card grid gap-4">
+                <legend>Patient details</legend>
                 <p class="text-body-md text-light-on-surface-variant">Filled in from your account. You can update your phone number and address here.</p>
                 <div class="grid gap-3 sm:grid-cols-2">
                     <label>Full name<input class="field bg-light-surface-container" value="{{ $patient->name }}" readonly></label>
@@ -36,8 +47,8 @@
 
             @include('pages.partials.contact-info', ['variant' => 'notice'])
 
-            <fieldset class="grid gap-3">
-                <legend class="text-label-lg mb-1">Health information</legend>
+            <fieldset class="card grid gap-4">
+                <legend>Health information</legend>
                 <p class="text-body-md text-light-on-surface-variant">This helps the doctor prepare before your visit.</p>
                 <label>Main complaint / symptoms
                     <textarea class="field" name="complaint" rows="3" minlength="5" maxlength="2000" placeholder="e.g. Chest tightness when climbing stairs, shortness of breath at night" required>{{ old('complaint') }}</textarea>
@@ -60,7 +71,7 @@
             <button class="btn w-full">Pay and confirm</button>
         </form>
     @else
-        <p>No free date in the next 60 days.</p>
+        <p class="card">No free date in the next 60 days.</p>
     @endif
 </div>
 @endsection
