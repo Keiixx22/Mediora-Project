@@ -24,7 +24,7 @@ export function unlit(color) {
   return new MeshBasicMaterial({ color });
 }
 
-function mesh(parent, geometry, finish, x, y, z) {
+export function mesh(parent, geometry, finish, x, y, z) {
   if (typeof finish === 'string') {
     if (!solids.has(finish)) solids.set(finish, new MeshLambertMaterial({ color: finish }));
     finish = solids.get(finish);
@@ -68,7 +68,7 @@ export function cross(parent, color, x, y, z, size, depth = .12) {
   return g;
 }
 
-function texture(w, h, draw) {
+export function texture(w, h, draw) {
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
@@ -79,18 +79,22 @@ function texture(w, h, draw) {
   return map;
 }
 
-export function sign(parent, text, color, x, y, z, w, h) {
+export function surface(parent, material, x, y, z, w, h) {
+  const m = mesh(parent, plane, material, x, y, z);
+  m.scale.set(w, h, 1);
+  return m;
+}
+
+export function sign(parent, text, color, x, y, z, w, h, weight = 800) {
   const width = Math.round(128 * w / h);
   const map = texture(width, 128, ctx => {
-    ctx.font = '800 116px Manrope, Arial, sans-serif';
+    ctx.font = weight + ' 116px Manrope, Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = color;
     ctx.fillText(text, width / 2, 61, width);
   });
-  const m = mesh(parent, plane, new MeshBasicMaterial({ map, transparent: true, depthWrite: false }), x, y, z);
-  m.scale.set(w, h, 1);
-  return m;
+  return surface(parent, new MeshBasicMaterial({ map, transparent: true, depthWrite: false }), x, y, z, w, h);
 }
 
 // Soft contact shading complements the single cached directional shadow map.
@@ -118,7 +122,7 @@ export function batch(zone) {
   const pieces = [];
   const originals = [];
   zone.traverse(node => {
-    if (!node.isMesh || !node.material.isMeshLambertMaterial || node.material.transparent) return;
+    if (!node.isMesh || !node.material.isMeshLambertMaterial || node.material.transparent || node.material.vertexColors) return;
     const g = node.geometry.clone();
     const positions = g.getAttribute('position');
     const colors = positions.clone();

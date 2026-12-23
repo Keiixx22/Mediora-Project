@@ -1,10 +1,11 @@
 @extends('layouts.panel')
 @section('title', "Today's queue")
 @section('content')
-<div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+<div class="dashboard-top flex items-center justify-between">
     <div>
-        <h1>{{ $doctor->fullName() }}: {{ today()->format('d M Y') }}</h1>
-        <p class="text-body-md text-light-on-surface-variant">{{ $doctor->department->name }} • Live queue auto-updates every 5s</p>
+        <p class="kicker">{{ today()->format('l, d M Y') }}</p>
+        <h1>{{ $doctor->fullName() }}</h1>
+        <p class="subtext">{{ $doctor->department->name }} · Queue updates every 5 seconds</p>
     </div>
     <div class="flex flex-wrap items-center gap-2">
         <a href="{{ route('doctor.settings') }}" class="btn-alt">Schedule, Leave &amp; Profile</a>
