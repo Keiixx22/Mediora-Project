@@ -75,6 +75,7 @@
     function openModal(name) {
       switchTab(name);
       loginModal.showModal();
+      schedule();
     }
     tabs.forEach(t => t.addEventListener('click', () => switchTab(t.dataset.authTab)));
     find('#open-login-btn').addEventListener('click', () => openModal('login'));
@@ -153,9 +154,9 @@
 
   }
 
-  // The tour follows native scroll. No wheel interception and no rendering while idle.
+  // Native scroll drives the camera. Only a visible receptionist can animate at rest.
   let tour, loading = false, failed = false, frame = 0, lastProgress = -1, currentStop = -1;
-  let travel = 0;
+  let travel = 0, lastVisible = false;
   const clamp = value => Math.min(1, Math.max(0, value));
   const navLinks = [...menu.querySelectorAll('a[href^="#"]')];
 
@@ -176,7 +177,10 @@
       if (link.hash === '#' + section.id) link.setAttribute('aria-current', 'location');
       else link.removeAttribute('aria-current');
     }
-    if (!travel || progress === lastProgress) return;
+    if (!travel) return;
+    const visible = !document.hidden && !loginModal?.open && y < travel + stage.clientHeight * .22;
+    if (progress === lastProgress && visible === lastVisible) return;
+    lastVisible = visible;
     lastProgress = progress;
     const fade = clamp(1 - progress / .17);
     const arrival = clamp((progress - .76) / .12);
@@ -194,7 +198,7 @@
     const arrived = progress > .81;
     cue.href = arrived ? '#directory' : '#reception';
     find('.cue-text').textContent = arrived ? 'Find a doctor' : 'Scroll to enter';
-    tour.render(progress);
+    tour.render(progress, visible);
   }
 
   function jumpTo(position) {
@@ -231,6 +235,7 @@
     if (active) {
       tour.resize(stage.clientWidth, stage.clientHeight, portrait.matches);
     } else {
+      tour?.pause();
       intro.inert = reception.inert = false;
       stage.style.removeProperty('--intro');
       stage.style.removeProperty('--arrival');
@@ -270,7 +275,16 @@
   window.addEventListener('scroll', schedule, { passive: true });
   window.addEventListener('resize', layout);
   window.addEventListener('pageshow', filterDoctors);
-  loginModal?.addEventListener('close', prepare);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      tour?.pause();
+      lastProgress = -1;
+    } else schedule();
+  });
+  loginModal?.addEventListener('close', () => {
+    prepare();
+    schedule();
+  });
   for (const query of [motion, compact]) query.addEventListener('change', () => {
     layout();
     prepare();

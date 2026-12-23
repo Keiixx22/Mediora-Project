@@ -1,22 +1,12 @@
 import {
-  BufferGeometry, Color, DoubleSide, Float32BufferAttribute, MeshBasicMaterial,
-  MeshLambertMaterial, SRGBColorSpace, TextureLoader,
+  BufferGeometry, Color, DoubleSide, Float32BufferAttribute, MeshLambertMaterial,
 } from 'three';
 import { batch, box, cross, cylinder, group, mesh, rod, shade, sign, surface, unlit } from './model.js';
 import { bronze, metal, oak, pavement, randomSequence, stoneWall } from './finishes.js';
+import { receptionist } from './receptionist.js';
 
 const graphite = '#223138', porcelain = '#f5f1e9';
 const strip = unlit('#fff2ce');
-
-// The camera is on the entrance axis before it reaches the desk. Use a fixed
-// architectural cutout at human scale, behind the countertop, with no billboard
-// rotation or synthetic facial movement.
-async function receptionist(inside) {
-  const map = await new TextureLoader().loadAsync(new URL('../images/mediora-host.webp', import.meta.url).href);
-  map.colorSpace = SRGBColorSpace;
-  const material = new MeshBasicMaterial({ map, transparent: true, alphaTest: .1 });
-  surface(inside, material, 0, 1.342, -2.44, .769, .754);
-}
 
 // Arched, folded leaves grow out of the pot. Their lighter central ribs catch
 // the indirect light from the entrance.
@@ -161,6 +151,6 @@ export async function lobby(scene) {
     box(inside, porcelain, s * 2.973, 1.61, 2.796, .787, 3.211, .086);
   }
   counter(inside, wood);
-  await host;
   batch(inside);
+  return host;
 }

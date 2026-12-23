@@ -5,6 +5,7 @@ import {
 import { exterior } from './exterior.js';
 import { lobby } from './lobby.js';
 import { glazing } from './finishes.js';
+import { greeting } from './receptionist.js';
 
 const { lerp, smoothstep } = MathUtils;
 
@@ -31,7 +32,8 @@ export async function hospital(canvas, context) {
   lamp.position.set(2, 3, 6);
   scene.add(sky, sun, bounce, lamp);
 
-  const [glass] = await Promise.all([glazing(), lobby(scene)]);
+  const [glass, host] = await Promise.all([glazing(), lobby(scene)]);
+  const greet = greeting(host, () => renderer.render(scene, camera));
   const { doors, outside } = exterior(scene, glass);
   doors.forEach(door => door.traverse(m => { m.castShadow = false; }));
 
@@ -47,7 +49,7 @@ export async function hospital(canvas, context) {
   }
 
   const outdoor = new Color('#e0f4ff'), indoor = new Color('#fff6ea');
-  function render(progress) {
+  function render(progress, visible = true) {
     // Arc from a high three-quarter view onto the centre line of the entrance.
     // Slow down near the doors and leave time to read the reception options.
     const t = Math.min(1, progress / .9);
@@ -75,7 +77,8 @@ export async function hospital(canvas, context) {
     outside.visible = z > 2.53 || renderer.shadowMap.needsUpdate;
     sky.color.lerpColors(outdoor, indoor, inside);
     lamp.intensity = lerp(.18, 1.76, inside);
+    greet(progress, visible);
     renderer.render(scene, camera);
   }
-  return { resize, render };
+  return { resize, render, pause: () => greet(1, false) };
 }
