@@ -45,13 +45,15 @@
     @endforelse
 </div>
 <h2>History</h2>
-<div class="card overflow-x-auto"><table>
-    <tr><th>Date</th><th>Number</th><th>Doctor</th><th>Status</th><th>Payment</th><th>Consultation result</th><th></th></tr>
+<div class="card overflow-x-auto"><table class="responsive-table" role="table">
+    <thead><tr><th>Date</th><th>Number</th><th>Doctor</th><th>Status</th><th>Payment</th><th>Consultation result</th><th>Action</th></tr></thead>
+    <tbody>
     @foreach ($history as $a)
         <tr>
-            <td>{{ $a->date->format('d M Y') }}</td><td>{{ $a->code() }}</td><td>{{ $a->doctor->user->name }}</td>
-            <td>{{ $a->label() }}</td><td>{{ ucfirst($a->payment_status) }}</td>
-            <td>
+            <td data-label="Date">{{ $a->date->format('d M Y') }}</td><td data-label="Number">{{ $a->code() }}</td>
+            <td class="table-full" data-label="Doctor">{{ $a->doctor->user->name }}</td>
+            <td data-label="Status">{{ $a->label() }}</td><td data-label="Payment">{{ ucfirst($a->payment_status) }}</td>
+            <td class="table-full" @if($a->resultReady()) data-label="Consultation result" @endif>
                 @if ($a->resultReady())
                     <details class="text-body-md">
                         <summary class="cursor-pointer text-light-primary hover:underline">View result</summary>
@@ -64,11 +66,12 @@
                     </details>
                 @endif
             </td>
-            <td>@if ($a->cancellable())
+            <td class="table-full" @if($a->cancellable()) data-label="Action" @endif>@if ($a->cancellable())
                 <form method="post" action="{{ route('appointment.cancel', $a) }}" onsubmit="return confirm('Cancel this booking?')">@csrf <button class="btn-alt">Cancel</button></form>
             @endif</td>
         </tr>
     @endforeach
+    </tbody>
 </table></div>
 @endsection
 

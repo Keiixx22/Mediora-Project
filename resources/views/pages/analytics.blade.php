@@ -44,10 +44,10 @@
         <div class="overflow-x-auto mt-5">
             <div class="flex items-end gap-2 h-52 min-w-max" role="list" aria-label="Daily appointment counts">
                 @foreach($days as $day)
-                    <div class="flex flex-col items-center justify-end w-10 h-full shrink-0" role="listitem" aria-label="{{ $day['date'] }}: {{ $day['total'] }} appointments">
+                    <div class="flex flex-col items-center justify-end w-12 h-full shrink-0" role="listitem" aria-label="{{ $day['date'] }}: {{ $day['total'] }} appointments">
                         <span class="text-xs font-mono mb-1">{{ $day['total'] }}</span>
                         <div class="w-7 rounded-t bg-medical-teal" style="height: {{ $day['total'] ? max(3, 76 * $day['total'] / $maxDaily) : 1 }}%"></div>
-                        <span class="text-xs text-center text-light-on-surface-variant mt-2">{{ $day['date'] }}</span>
+                        <span class="text-xs text-center text-light-on-surface-variant mt-2 whitespace-nowrap">{{ $day['date'] }}</span>
                     </div>
                 @endforeach
             </div>

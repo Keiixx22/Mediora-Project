@@ -43,6 +43,28 @@ class MedioraTest extends TestCase
         ];
     }
 
+    public function test_hospital_landing_connects_patients_to_booking_and_staff_to_the_display(): void
+    {
+        $doctor = $this->user('arya')->doctor;
+        $this->get(route('landing'))->assertOk()
+            ->assertSee('href="#directory"', false)
+            ->assertSee(route('doctors.show', $doctor))
+            ->assertSee(route('book', $doctor))
+            ->assertSee(route('queue'))
+            ->assertSee('id="login-modal"', false);
+
+        $this->actingAs($this->user('patient'))->get(route('landing'))->assertOk()
+            ->assertSee(route('book', $doctor))
+            ->assertSee(route('profile'))
+            ->assertSee(route('queue'))
+            ->assertDontSee('id="login-modal"', false);
+
+        $this->actingAs($this->user('staff'))->get(route('landing'))->assertOk()
+            ->assertSee(route('queue-display'))
+            ->assertDontSee(route('queue'))
+            ->assertDontSee(route('book', $doctor));
+    }
+
     public function test_whatsapp_requires_a_token_and_explicit_booking_consent(): void
     {
         Queue::fake();

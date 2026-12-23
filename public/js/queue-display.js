@@ -22,9 +22,11 @@
             const numbers = element('div', 'next-numbers', '');
             (queue.upcoming.length ? queue.upcoming : ['—']).forEach(number => numbers.append(element('span', '', number)));
             upcoming.append(numbers);
+            const serving = element('p', 'serving-number', queue.serving || '—');
+            serving.style.setProperty('--code-length', String(queue.serving?.length || 5));
             card.append(element('div', 'department', queue.department),
                 element('h2', '', queue.doctor), element('p', 'small-label', 'Now serving'),
-                element('p', 'serving-number', queue.serving || '—'), upcoming,
+                serving, upcoming,
                 element('p', 'waiting', queue.waiting + ' waiting'));
             return card;
         });

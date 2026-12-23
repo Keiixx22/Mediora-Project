@@ -9,11 +9,11 @@
 <div class="card flex flex-col gap-2">
     @foreach ($departments as $dep)
         <div class="flex flex-wrap gap-2">
-            <form method="post" action="{{ route('admin.department', $dep) }}" class="flex gap-2">@csrf <input class="field" name="name" value="{{ $dep->name }}" aria-label="Department name"> <button class="btn-alt">Rename</button></form>
+            <form method="post" action="{{ route('admin.department', $dep) }}" class="flex w-full min-w-0 gap-2 sm:flex-1">@csrf <input class="field min-w-0 flex-1" name="name" value="{{ $dep->name }}" aria-label="Department name"> <button class="btn-alt shrink-0">Rename</button></form>
             <form method="post" action="{{ route('admin.department.delete', $dep) }}" onsubmit="return confirm('Delete?')">@csrf @method('delete') <button class="btn-alt">Delete</button></form>
         </div>
     @endforeach
-    <form method="post" action="{{ route('admin.department') }}" class="flex gap-2">@csrf <input class="field !w-auto" name="name" placeholder="New department" aria-label="New department" required> <button class="btn">Add</button></form>
+    <form method="post" action="{{ route('admin.department') }}" class="flex w-full min-w-0 gap-2 sm:max-w-md">@csrf <input class="field min-w-0 flex-1" name="name" placeholder="New department" aria-label="New department" required> <button class="btn shrink-0">Add</button></form>
 </div>
 
 <h2>Doctors and schedules</h2>

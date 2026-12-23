@@ -26,7 +26,7 @@
                     <div class="department">{{ $queue['department'] }}</div>
                     <h2>{{ $queue['doctor'] }}</h2>
                     <p class="small-label">Now serving</p>
-                    <p class="serving-number">{{ $queue['serving'] ?? '—' }}</p>
+                    <p class="serving-number" style="--code-length: {{ strlen($queue['serving'] ?? '00000') }}">{{ $queue['serving'] ?? '—' }}</p>
                     <div class="upcoming"><span>Up next</span><div class="next-numbers">
                         @forelse($queue['upcoming'] as $number)<span>{{ $number }}</span>@empty<span>—</span>@endforelse
                     </div></div>
