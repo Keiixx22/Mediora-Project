@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', 'MEDIORA')</title>
     <link rel="stylesheet" href="{{ asset('css/app.min.css') }}?v={{ filemtime(public_path('css/app.min.css')) }}">
+    @include('layouts.theme')
 @stack('head')
 </head>
 <body {!! $__env->yieldContent('body_attributes') !!}>

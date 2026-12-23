@@ -3,12 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>MEDIORA | Live Queue Display</title>
+    <title>Mediora Hospital — Live queue</title>
+    @include('layouts.theme')
     <link rel="stylesheet" href="{{ asset('css/queue-display.css') }}?v={{ filemtime(public_path('css/queue-display.css')) }}">
 </head>
 <body>
     <header class="display-header">
-        <div><a class="brand" href="{{ route('landing') }}">MEDIORA<span>+</span></a><p>Hospital waiting room</p></div>
+        <div><a class="brand" href="{{ route('landing') }}">Mediora</a><p>Hospital waiting room</p></div>
         <div class="display-clock"><time id="display-time">{{ $snapshot['time'] }}</time><span id="display-date">{{ $snapshot['date'] }} &middot; WIB</span></div>
         <div class="controls">
             <button id="audio-toggle" type="button" aria-pressed="false">Enable voice</button>

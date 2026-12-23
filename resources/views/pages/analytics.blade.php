@@ -3,7 +3,7 @@
 @section('content')
 <div class="flex flex-wrap items-end justify-between gap-4 mb-6">
     <div>
-        <p class="text-label-sm text-light-on-surface-variant">Administration</p>
+        <p class="kicker">Administration</p>
         <h1 class="!mb-1">Hospital analytics</h1>
         <p class="text-body-md text-light-on-surface-variant">Appointment volume, waiting time and recorded revenue.</p>
     </div>
@@ -13,7 +13,7 @@
         <button class="btn">Apply dates</button>
     </form>
 </div>
-<div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+<div class="metric-grid grid grid-cols-2 lg:grid-cols-4 gap-3">
     <section class="card">
         <p class="text-label-sm text-light-on-surface-variant">Appointments</p>
         <p class="font-mono text-headline-lg mt-3">{{ number_format($total) }}</p>
@@ -46,7 +46,7 @@
                 @foreach($days as $day)
                     <div class="flex flex-col items-center justify-end w-12 h-full shrink-0" role="listitem" aria-label="{{ $day['date'] }}: {{ $day['total'] }} appointments">
                         <span class="text-xs font-mono mb-1">{{ $day['total'] }}</span>
-                        <div class="w-7 rounded-t bg-medical-teal" style="height: {{ $day['total'] ? max(3, 76 * $day['total'] / $maxDaily) : 1 }}%"></div>
+                        <div data-bar="y" class="w-7 rounded-t bg-medical-teal" style="height: {{ $day['total'] ? max(3, 76 * $day['total'] / $maxDaily) : 1 }}%"></div>
                         <span class="text-xs text-center text-light-on-surface-variant mt-2 whitespace-nowrap">{{ $day['date'] }}</span>
                     </div>
                 @endforeach
@@ -62,7 +62,7 @@
                 <div>
                     <div class="flex justify-between text-body-sm mb-1"><span>{{ $department->name }}</span><span class="font-mono">{{ $department->total }}</span></div>
                     <div class="rounded-full bg-teal-tint h-3 overflow-hidden">
-                        <div class="rounded-full bg-light-primary h-full" style="width: {{ 100 * $department->total / $maxDepartment }}%"></div>
+                        <div data-bar="x" class="rounded-full bg-light-primary h-full" style="width: {{ 100 * $department->total / $maxDepartment }}%"></div>
                     </div>
                 </div>
             @empty

@@ -1,17 +1,26 @@
 @extends('layouts.panel')
 @section('title', 'My Queue')
 @section('content')
-<h1>My Queue</h1>
-<div class="grid gap-4 md:grid-cols-2">
+<div class="visit-row mb-6">
+    <div><p class="kicker">Patient dashboard</p><h1>My Queue</h1></div>
+    @if($active->isNotEmpty())<a href="{{ route('landing') }}#directory" class="btn">Find a doctor</a>@endif
+</div>
+<div class="tickets">
     @forelse ($active as $a)
         @php($position = $positions[$a->id])
         <section class="card" data-status-url="{{ route('appointment.status', $a) }}" data-state="{{ $a->status }}" data-ahead="{{ $position['ahead'] }}">
-            <p>{{ $a->doctor->user->name }}, {{ $a->date->format('d M Y') }}</p>
-            <p class="font-mono text-mono-xl">{{ $a->code() }}</p>
-            <p>Status: <strong data-f="status">{{ $a->label() }}</strong></p>
-            <p>Now serving: <strong data-f="serving">{{ $position['serving'] }}</strong></p>
-            <p>Patients ahead: <strong data-f="ahead">{{ $position['ahead'] }}</strong></p>
-            <p>Estimated wait: <strong data-f="wait">{{ $position['wait'] }}</strong> minutes</p>
+            <div class="visit-row">
+                <div><h2>{{ $a->doctor->user->name }}</h2><p class="subtext">{{ $a->date->format('l, d M Y') }}</p></div>
+                <strong class="ticket-status" data-f="status">{{ $a->label() }}</strong>
+            </div>
+            <div class="ticket-body">
+                <div><p class="kicker">Queue number</p><p class="ticket-code">{{ $a->code() }}</p></div>
+                <dl>
+                    <div><dt>Now serving</dt><dd data-f="serving">{{ $position['serving'] }}</dd></div>
+                    <div><dt>Patients ahead</dt><dd data-f="ahead">{{ $position['ahead'] }}</dd></div>
+                    <div><dt>Estimated wait</dt><dd><span data-f="wait">{{ $position['wait'] }}</span> min</dd></div>
+                </dl>
+            </div>
             @if (in_array($a->status, \App\Models\Appointment::WAITING))
                 <div class="mt-3 rounded-lg bg-teal-tint text-teal-ink p-3" role="timer" data-countdown
                      data-start="{{ $a->startsAt()->toIso8601String() }}"
@@ -41,10 +50,18 @@
             @include('pages.partials.contact-info', ['variant' => 'box'])
         </section>
     @empty
-        <p>No active booking. <a class="underline" href="{{ route('landing') }}#directory">Find a doctor</a></p>
+        <div class="card no-visits">
+            <svg aria-hidden="true" width="56" height="56" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><rect x="6" y="10" width="36" height="32" rx="6"/><path d="M14 6v9m20-9v9M7 20h34m-17 5v12m-6-6h12"/></svg>
+            <h2>No active booking</h2>
+            <p class="subtext">Book an appointment to see your ticket and estimated wait here.</p>
+            <a class="btn" href="{{ route('landing') }}#directory">Find a doctor</a>
+        </div>
     @endforelse
 </div>
 <h2>History</h2>
+@if ($history->isEmpty())
+    <p class="card subtext">You have no previous appointments.</p>
+@else
 <div class="card overflow-x-auto"><table class="responsive-table" role="table">
     <thead><tr><th>Date</th><th>Number</th><th>Doctor</th><th>Status</th><th>Payment</th><th>Consultation result</th><th>Action</th></tr></thead>
     <tbody>
@@ -73,6 +90,7 @@
     @endforeach
     </tbody>
 </table></div>
+@endif
 @endsection
 
 @push('scripts')

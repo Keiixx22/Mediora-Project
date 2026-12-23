@@ -1,21 +1,24 @@
 @extends('layouts.panel')
 @section('title', 'Front desk')
 @section('content')
-<div class="flex flex-wrap items-center justify-between gap-3">
-    <h1>Front desk: {{ $date->format('d M Y') }}</h1>
+<div class="dashboard-top flex items-center justify-between">
+    <div>
+        <p class="kicker">{{ $date->format('l, d M Y') }}</p>
+        <h1>Front desk</h1>
+    </div>
     <div class="flex flex-wrap gap-2">
         <a class="btn" href="{{ route('desk.scanner') }}">Scan QR ticket</a>
         <a class="btn-alt" href="{{ route('queue-display') }}" target="_blank" rel="noopener">Open waiting-room display</a>
     </div>
 </div>
-<form class="flex flex-wrap items-end gap-3 mb-4">
+<form class="filter-form flex flex-wrap items-end">
     <label>Date<input class="field" type="date" name="date" value="{{ $date->toDateString() }}"></label>
     <label>Doctor<select class="field" name="doctor_id"><option value="">All</option>
         @foreach ($doctors as $d)<option value="{{ $d->id }}" @selected(request('doctor_id') == $d->id)>{{ $d->user->name }}</option>@endforeach
     </select></label>
     <button class="btn-alt">Filter</button>
 </form>
-<div class="grid grid-cols-2 md:grid-cols-5 gap-3">
+<div class="metric-grid grid grid-cols-2 md:grid-cols-5 gap-3">
     @foreach ($stats as $label => $value)
         <div class="card min-w-0 {{ $label === 'Revenue' ? 'col-span-2 md:col-span-1' : '' }}">
             <p class="text-label-sm">{{ $label }}</p>

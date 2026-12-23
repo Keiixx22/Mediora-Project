@@ -1,26 +1,20 @@
 @extends('layouts.app')
 
 @section('title', 'Verify your email — MEDIORA')
-@section('body_attributes')class="min-h-screen bg-editorial-cream text-light-on-surface font-body antialiased selection:bg-teal-tint selection:text-teal-ink"@endsection
-
-@push('head')
-    <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500&amp;family=Inter:wght@400;500;600&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
-    <style>.material-symbols-outlined{display:inline-block;width:1em;height:1em;line-height:1;overflow:hidden;white-space:nowrap;vertical-align:middle}</style>
-@endpush
+@section('body_attributes')class="verify-page"@endsection
 
 @section('content')
 <div class="min-h-screen flex flex-col">
   <header class="px-6 md:px-12 py-6">
-    <a href="{{ route('landing') }}" class="font-display text-title-md tracking-tight text-light-on-surface">MEDIORA</a>
+    <a href="{{ route('landing') }}" class="brand">Mediora</a>
   </header>
 
   <main class="flex-1 flex items-center justify-center px-4 pb-16">
-    <div class="w-full max-w-md rounded-xl bg-crisp-white border border-light-outline-variant p-6 md:p-8 shadow-xl flex flex-col gap-5">
+    <div class="verify-card w-full max-w-md rounded-xl bg-crisp-white border border-light-outline-variant p-6 md:p-8 shadow-xl flex flex-col gap-5">
 
       <div class="flex flex-col gap-3">
         <span class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-teal-tint text-light-primary">
-          <span class="material-symbols-outlined text-headline-md" aria-hidden="true">mark_email_read</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg>
         </span>
         <p class="font-mono text-mono-sm tracking-widest uppercase text-light-primary">Step 2 of 2</p>
         <h1 class="font-display text-headline-lg-mobile md:text-headline-lg text-light-on-surface !mb-0">Check your email</h1>
