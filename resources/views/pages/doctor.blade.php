@@ -15,15 +15,15 @@
 <div id="live-alert" class="hidden mb-4 p-3 rounded-lg bg-teal-tint text-teal-ink text-body-md"></div>
 
 <div class="card overflow-x-auto">
-    <table>
+    <table class="responsive-table doctor-queue-table" role="table">
         <thead>
             <tr><th>Number</th><th>Patient</th><th>Status</th><th>Medical Record</th><th>Action</th></tr>
         </thead>
         <tbody id="queue-tbody">
         @forelse ($today as $a)
             <tr>
-                <td class="font-mono">{{ $a->code() }}</td>
-                <td>
+                <td class="font-mono" data-label="Number">{{ $a->code() }}</td>
+                <td class="table-full" data-label="Patient">
                     @if (in_array($a->status, ['cancelled', 'no_show']))
                         <span class="font-medium">{{ $a->patient->name }}</span>
                     @else
@@ -32,8 +32,8 @@
                     @if ($a->patient->birth_date), {{ $a->patient->birth_date->age }} y, {{ $a->patient->gender }}@endif
                     <div>@include('pages.partials.intake', ['a' => $a])</div>
                 </td>
-                <td>{{ $a->label() }}</td>
-                <td>
+                <td data-label="Status">{{ $a->label() }}</td>
+                <td class="table-full" data-label="Medical record">
                     <details class="text-body-md">
                         <summary class="cursor-pointer text-light-primary hover:underline">
                             {{ $a->diagnosis ? 'Edit Notes / Rx' : 'Add Notes / Rx' }}
@@ -54,13 +54,13 @@
                         </form>
                     </details>
                 </td>
-                <td class="flex flex-wrap gap-2">
+                <td class="table-full" data-label="Action"><div class="flex flex-wrap gap-2">
                     @foreach (['completed' => 'Done', 'no_show' => 'No-show'] as $status => $text)
                         @if ($a->status === 'in_consultation' || ($status === 'no_show' && in_array($a->status, \App\Models\Appointment::WAITING)))
                             <button type="button" class="btn-alt js-status-btn" data-url="{{ route('doctor.update', $a) }}" data-status="{{ $status }}">{{ $text }}</button>
                         @endif
                     @endforeach
-                </td>
+                </div></td>
             </tr>
         @empty
             <tr><td colspan="5">No patients today.</td></tr>
@@ -70,18 +70,20 @@
 </div>
 
 <h2>Upcoming</h2>
-<div class="card overflow-x-auto"><table>
+<div class="card overflow-x-auto"><table class="responsive-table" role="table">
     <thead><tr><th>Date</th><th>Number</th><th>Patient</th><th>Intake form</th></tr></thead>
+    <tbody>
     @forelse ($upcoming as $a)
         <tr>
-            <td>{{ $a->date->format('d M Y') }}</td>
-            <td class="font-mono">{{ $a->code() }}</td>
-            <td><a href="{{ route('doctor.patient', $a->patient_id) }}" class="text-light-primary hover:underline">{{ $a->patient->name }}</a></td>
-            <td>@include('pages.partials.intake', ['a' => $a, 'open' => true])</td>
+            <td data-label="Date">{{ $a->date->format('d M Y') }}</td>
+            <td class="font-mono" data-label="Number">{{ $a->code() }}</td>
+            <td class="table-full" data-label="Patient"><a href="{{ route('doctor.patient', $a->patient_id) }}" class="text-light-primary hover:underline">{{ $a->patient->name }}</a></td>
+            <td class="table-full" data-label="Intake form">@include('pages.partials.intake', ['a' => $a, 'open' => true])</td>
         </tr>
     @empty
         <tr><td colspan="4">None.</td></tr>
     @endforelse
+    </tbody>
 </table></div>
 
 <script>
@@ -135,10 +137,10 @@
                     + `</dl></details>`;
             }
             return `<tr>
-                <td class="font-mono">${esc(a.code)}</td>
-                <td>${patient}${ageGender}${intake}</td>
-                <td>${esc(a.label)}</td>
-                <td>
+                <td class="font-mono" data-label="Number">${esc(a.code)}</td>
+                <td class="table-full" data-label="Patient">${patient}${ageGender}${intake}</td>
+                <td data-label="Status">${esc(a.label)}</td>
+                <td class="table-full" data-label="Medical record">
                     <details class="text-body-md">
                         <summary class="cursor-pointer text-light-primary hover:underline">${a.diagnosis ? 'Edit Notes / Rx' : 'Add Notes / Rx'}</summary>
                         <form method="post" action="${a.notes_url}" class="mt-2 flex flex-col gap-2 min-w-[260px]">
@@ -151,7 +153,7 @@
                         </form>
                     </details>
                 </td>
-                <td class="flex flex-wrap gap-2">${actions}</td>
+                <td class="table-full" data-label="Action"><div class="flex flex-wrap gap-2">${actions}</div></td>
             </tr>`;
         }).join('');
     }

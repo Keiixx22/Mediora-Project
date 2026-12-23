@@ -16,7 +16,12 @@
     <button class="btn-alt">Filter</button>
 </form>
 <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
-    @foreach ($stats as $label => $value)<div class="card"><p class="text-label-sm">{{ $label }}</p><p class="font-mono text-headline-md">{{ $value }}</p></div>@endforeach
+    @foreach ($stats as $label => $value)
+        <div class="card min-w-0 {{ $label === 'Revenue' ? 'col-span-2 md:col-span-1' : '' }}">
+            <p class="text-label-sm">{{ $label }}</p>
+            <p class="font-mono {{ $label === 'Revenue' ? 'text-title-md break-words' : 'text-headline-md' }}">{{ $value }}</p>
+        </div>
+    @endforeach
 </div>
 <p class="mt-3 text-body-md">Patients per department: {{ $byDepartment->map(fn ($n, $name) => "$name $n")->join(', ') ?: 'none' }}</p>
 
@@ -34,19 +39,22 @@
 </form>
 
 <h2>Appointments and billing</h2>
-<div class="card overflow-x-auto"><table>
-    <tr><th>Number</th><th>Patient</th><th>Doctor</th><th>Fee</th><th>Status / payment</th></tr>
+<div class="card overflow-x-auto"><table class="responsive-table" role="table">
+    <thead><tr><th>Number</th><th>Patient</th><th>Doctor</th><th>Fee</th><th>Status / payment</th></tr></thead>
+    <tbody>
     @forelse ($appointments as $a)
         <tr>
-            <td class="font-mono">{{ $a->code() }}</td><td>{{ $a->patient->name }}</td><td>{{ $a->doctor->user->name }}</td>
-            <td>Rp {{ number_format($a->fee, 0, ',', '.') }}</td>
-            <td><form method="post" action="{{ route('desk.update', $a) }}" class="flex flex-wrap gap-2">
+            <td class="font-mono" data-label="Number">{{ $a->code() }}</td>
+            <td class="table-full" data-label="Patient">{{ $a->patient->name }}</td>
+            <td class="table-full" data-label="Doctor">{{ $a->doctor->user->name }}</td>
+            <td data-label="Fee">Rp {{ number_format($a->fee, 0, ',', '.') }}</td>
+            <td class="table-full" data-label="Status / payment"><form method="post" action="{{ route('desk.update', $a) }}" class="flex flex-wrap gap-2">
                 @csrf
-                <select class="field !w-auto" name="status" aria-label="Status">
+                <select class="field !w-auto max-w-full" name="status" aria-label="Status">
                     @if ($a->status === 'in_consultation')<option selected>in_consultation</option>@endif
                     @foreach (['booked', 'checked_in', 'completed', 'cancelled', 'no_show'] as $s)<option @selected($a->status === $s)>{{ $s }}</option>@endforeach
                 </select>
-                <select class="field !w-auto" name="payment_status" aria-label="Payment">
+                <select class="field !w-auto max-w-full" name="payment_status" aria-label="Payment">
                     @foreach (['pending', 'paid', 'refunded'] as $s)<option @selected($a->payment_status === $s)>{{ $s }}</option>@endforeach
                 </select>
                 <button class="btn-alt">Save</button>
@@ -55,5 +63,6 @@
     @empty
         <tr><td colspan="5">No appointments on this date.</td></tr>
     @endforelse
+    </tbody>
 </table></div>
 @endsection

@@ -1,11 +1,15 @@
 {
   "scripts": {
-    "build:css": "tailwindcss -i resources/css/app.css -o public/css/app.min.css --minify"
+    "build:css": "tailwindcss -i resources/css/app.css -o public/css/app.min.css --minify",
+    "build:tour": "esbuild resources/js/hospital/tour.js --bundle --minify --format=esm --target=es2020 --outfile=public/js/hospital.min.js"
   },
   "devDependencies": {
+    "@fontsource-variable/manrope": "5.3.2",
     "@tailwindcss/container-queries": "^0.1.1",
     "@tailwindcss/forms": "^0.5.11",
-    "tailwindcss": "^3.4.19"
+    "esbuild": "0.25.12",
+    "tailwindcss": "^3.4.19",
+    "three": "0.180.0"
   },
   "dependencies": {
     "gsap": "^3.15.1",

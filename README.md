@@ -82,14 +82,17 @@ Email belum dikirim ke luar. Isinya ditulis ke `storage/logs/laravel.log`. Ubah 
 
 ## Mengubah tampilan
 
-CSS siap pakai sudah ada di `public/css/app.min.css`. Node.js hanya diperlukan untuk membangun ulang Tailwind, misalnya setelah menambah kelas di Blade. Gunakan Node.js 22 dan jalankan `npm ci` saat pertama kali memasang dependensi frontend.
+CSS dan tur 3D siap pakai sudah tersedia di `public/`. Untuk mengubah tampilan, gunakan Node.js 22 dan jalankan `npm ci` saat pertama kali memasang dependensi frontend.
 
 ```bash
 npm ci
 npm run build:css
+npm run build:tour
 ```
 
-Sertakan hasil build yang berubah dalam commit. Edit sumber di `resources/css/app.css` atau konfigurasi Tailwind untuk mengubah CSS hasil build.
+Jalankan `npm run build:css` setelah mengubah kelas Tailwind atau `resources/css/app.css`. Untuk mengubah model rumah sakit, lobi, atau gerakan kamera, edit modul Three.js di `resources/js/hospital/`, lalu jalankan `npm run build:tour`. Sertakan hasil build yang berubah dalam commit.
+
+Tata letak dan interaksi halaman utama ada di `public/css/landing.css` dan `public/js/landing.js`. Jika WebGL 2 tidak tersedia atau pengguna mengaktifkan pengurangan gerakan, halaman memakai gambar `mediora-campus.webp` dan `mediora-reception.webp` di `public/images/`. Kedua gambar ini terpisah dari proses build.
 
 ## Layanan opsional
 
