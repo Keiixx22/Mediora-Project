@@ -278,3 +278,63 @@
   filterDoctors();
   prepare();
 })();
+
+// GSAP Section Entrances (Hero, Problem, Live Queue, Directory)
+(function () {
+  if (typeof gsap === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  // Hero entrance timeline (runs right as preloader finishes)
+  const heroTl = gsap.timeline({ paused: true, defaults: { ease: 'power3.out', duration: 1.05 } });
+  heroTl
+    .from('#hero h1', { y: 40, opacity: 0, clearProps: 'transform,opacity' })
+    .from('#hero p', { y: 26, opacity: 0, clearProps: 'transform,opacity' }, '-=0.75')
+    .from('#hero a[href="#directory"]', { y: 22, opacity: 0, clearProps: 'transform,opacity' }, '-=0.75');
+
+  const preloader = document.getElementById('mediora-preloader');
+  if (!preloader || preloader.classList.contains('preloader-done')) {
+    heroTl.play();
+  } else {
+    const mo = new MutationObserver(() => {
+      if (preloader.classList.contains('preloader-done')) {
+        mo.disconnect();
+        setTimeout(() => heroTl.play(), 250);
+      }
+    });
+    mo.observe(preloader, { attributes: true, attributeFilter: ['class'] });
+  }
+
+  if (typeof ScrollTrigger === 'undefined') return;
+
+  // Section 02: Problem
+  gsap.from('#problem h2, #problem p', {
+    y: 32,
+    opacity: 0,
+    duration: 0.95,
+    stagger: 0.16,
+    ease: 'power3.out',
+    clearProps: 'transform,opacity',
+    scrollTrigger: { trigger: '#problem', start: 'top 78%', once: true },
+  });
+
+  // Section 03: Live Queue
+  gsap.from('#live-queue h2, #live-queue .rounded-xl', {
+    y: 36,
+    opacity: 0,
+    duration: 0.95,
+    stagger: 0.18,
+    ease: 'power3.out',
+    clearProps: 'transform,opacity',
+    scrollTrigger: { trigger: '#live-queue', start: 'top 78%', once: true },
+  });
+
+  // Section 04: Directory header & filter chips
+  gsap.from('#directory h2, #directory .dept-filter-btn', {
+    y: 22,
+    opacity: 0,
+    duration: 0.75,
+    stagger: 0.07,
+    ease: 'power3.out',
+    clearProps: 'transform,opacity',
+    scrollTrigger: { trigger: '#directory', start: 'top 80%', once: true },
+  });
+})();
