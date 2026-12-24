@@ -31,8 +31,9 @@ export async function hospital(canvas, context) {
   lamp.position.set(2, 3, 6);
   scene.add(sky, sun, bounce, lamp);
 
-  const [glass] = await Promise.all([glazing(), lobby(scene)]);
-  const { doors, outside } = exterior(scene, glass);
+  const [glass, interior] = await Promise.all([glazing(), lobby(scene)]);
+  const { doors, outside, animate } = exterior(scene, glass);
+  const animators = [animate, interior?.update].filter(Boolean);
   doors.forEach(door => door.traverse(m => { m.castShadow = false; }));
 
   let height, mobile, offsetX, offsetY;
@@ -47,7 +48,7 @@ export async function hospital(canvas, context) {
   }
 
   const outdoor = new Color('#e0f4ff'), indoor = new Color('#fff6ea');
-  function render(progress) {
+  function render(progress, time = 0) {
     // Arc from a high three-quarter view onto the centre line of the entrance.
     // Slow down near the doors and leave time to read the reception options.
     const t = Math.min(1, progress / .9);
@@ -59,8 +60,13 @@ export async function hospital(canvas, context) {
     const startFov = MathUtils.radToDeg(2 * Math.atan(height / 108));
     camera.fov = lerp(lerp(startFov, mobile ? 65 : 43, aim), mobile ? Math.max(56, MathUtils.radToDeg(2 * Math.atan(.249 / camera.aspect))) : 38, walk);
     const z = -.09 + 43.54 * (1 - t) ** 2 * (1 + .58 * t);
-    camera.position.set(22.9 * (1 - approach) ** 2, 1.51 + 25.4 * (1 - approach) ** 2 - .034 * arrive, z);
-    camera.lookAt(0, lerp(4.55, 1.46, aim) - .093 * arrive, -2.54 * walk);
+    // Gentle idle drift outdoors only; once inside reception the camera stays still
+    // so the potted plants are the only moving elements there.
+    const drift = 1 - inside;
+    const driftX = Math.sin(time * .43 + .6) * .05 * drift;
+    const driftY = Math.sin(time * .58) * .055 * drift;
+    camera.position.set(22.9 * (1 - approach) ** 2 + driftX, 1.51 + 25.4 * (1 - approach) ** 2 - .034 * arrive + driftY, z);
+    camera.lookAt(0, lerp(4.55, 1.46, aim) - .093 * arrive + Math.cos(time * .47) * .03 * drift, -2.54 * walk);
     camera.updateProjectionMatrix();
     // Off-axis projection keeps straight lines straight as copy moves out.
     camera.projectionMatrix.elements[8] = -(offsetX * (1 - aim) + (mobile ? 0 : .39) * arrive);
@@ -75,6 +81,7 @@ export async function hospital(canvas, context) {
     outside.visible = z > 2.53 || renderer.shadowMap.needsUpdate;
     sky.color.lerpColors(outdoor, indoor, inside);
     lamp.intensity = lerp(.18, 1.76, inside);
+    for (const update of animators) update(time, progress, inside);
     renderer.render(scene, camera);
   }
   return { resize, render };

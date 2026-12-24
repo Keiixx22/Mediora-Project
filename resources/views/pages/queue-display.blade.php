@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="{{ asset('css/queue-display.css') }}?v={{ filemtime(public_path('css/queue-display.css')) }}">
 </head>
 <body>
+    @include('pages.partials.ambient')
     <header class="display-header">
         <div><a class="brand" href="{{ route('landing') }}">Mediora</a><p>Hospital waiting room</p></div>
         <div class="display-clock"><time id="display-time">{{ $snapshot['time'] }}</time><span id="display-date">{{ $snapshot['date'] }} &middot; WIB</span></div>

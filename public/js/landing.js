@@ -153,9 +153,13 @@
 
   }
 
-  // The tour follows native scroll. No wheel interception and no rendering while idle.
+  // The tour follows native scroll. While the hero is on screen a light rAF loop
+  // keeps the living scene (trees, beacons, camera drift) animating; it pauses
+  // when the hero scrolls away, the tab is hidden or motion is reduced.
   let tour, loading = false, failed = false, frame = 0, lastProgress = -1, currentStop = -1;
-  let travel = 0;
+  let travel = 0, ambience = 0, renderedAt = 0;
+  const startedAt = performance.now();
+  const seconds = now => Math.max(0, (now - startedAt) / 1000);
   const clamp = value => Math.min(1, Math.max(0, value));
   const navLinks = [...menu.querySelectorAll('a[href^="#"]')];
 
@@ -163,7 +167,7 @@
     if (!frame) frame = requestAnimationFrame(update);
   }
 
-  function update() {
+  function update(now) {
     frame = 0;
     const y = Math.max(0, scrollY);
     const end = document.documentElement.scrollHeight - innerHeight;
@@ -194,7 +198,24 @@
     const arrived = progress > .81;
     cue.href = arrived ? '#directory' : '#reception';
     find('.cue-text').textContent = arrived ? 'Find a doctor' : 'Scroll to enter';
-    tour.render(progress);
+    tour.render(progress, seconds(now));
+    renderedAt = performance.now();
+  }
+
+  function ambient(now) {
+    ambience = 0;
+    if (!tour || failed || motion.matches || compact.matches) return;
+    ambience = requestAnimationFrame(ambient);
+    if (document.hidden) return;
+    const bounds = hero.getBoundingClientRect();
+    if (bounds.bottom <= 0 || bounds.top >= innerHeight) return;
+    if (now - renderedAt < 12) return;
+    tour.render(travel ? clamp(scrollY / travel) : 0, seconds(now));
+    renderedAt = now;
+  }
+
+  function startAmbient() {
+    if (!ambience && tour && !failed && !motion.matches && !compact.matches) ambience = requestAnimationFrame(ambient);
   }
 
   function jumpTo(position) {
@@ -230,6 +251,7 @@
     lastProgress = -1;
     if (active) {
       tour.resize(stage.clientWidth, stage.clientHeight, portrait.matches);
+      startAmbient();
     } else {
       intro.inert = reception.inert = false;
       stage.style.removeProperty('--intro');
