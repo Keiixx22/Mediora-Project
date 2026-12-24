@@ -54,12 +54,14 @@ export function shrub(parent, x, y, z, size, variant) {
   const leaves = mesh(parent, hedge, greens[variant % 4], x, y, z);
   leaves.scale.set(size * 1.22, size * .93, size);
   leaves.rotation.y = x * 3;
+  return leaves;
 }
 
 export function trees(root) {
   const layout = [[-9.68, 2.67, 1.38], [-9.84, -2.79, 1.33], [-9.83, -5.38, 1.62], [-7.54, 2.5, .97],
     [-4.77, 3.11, .86], [4.82, 4.39, .68], [9.58, 3.9, 1.12], [9.78, 1.64, .92], [9.79, -.8, 1.19],
     [9.7, -3.63, 1.39], [9.14, -6.94, .98], [6.67, -6.91, 1.54], [3.3, -7.33, 1.06], [-8, -6.7, 1.2]];
+  const sway = [];
   layout.forEach(([x, z, size], i) => {
     const tree = group(root, x, .19, z);
     tree.scale.setScalar(size);
@@ -74,5 +76,7 @@ export function trees(root) {
     }
     const leaves = mesh(tree, canopy, greens[i % 4], 0, 2.38, 0);
     leaves.scale.set(width, slim ? 1.75 : 1.31, width * .86);
+    sway.push({ node: leaves, phase: i * 1.31, amount: slim ? .05 : .032 });
   });
+  return sway;
 }

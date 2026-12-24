@@ -1,6 +1,6 @@
 import {
-  BufferGeometry, Color, DoubleSide, Float32BufferAttribute, MeshBasicMaterial,
-  MeshLambertMaterial, SRGBColorSpace, TextureLoader,
+  BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, MeshBasicMaterial,
+  MeshLambertMaterial, SRGBColorSpace, Sprite, SpriteMaterial, TextureLoader,
 } from 'three';
 import { batch, box, cross, cylinder, group, mesh, rod, shade, sign, surface, unlit } from './model.js';
 import { bronze, metal, oak, pavement, randomSequence, stoneWall } from './finishes.js';
@@ -57,7 +57,127 @@ function plant(parent, x, z, scale) {
   leaves.setAttribute('color', new Float32BufferAttribute(colors, 3));
   leaves.setIndex(indices);
   leaves.computeVertexNormals();
-  mesh(pot, leaves, new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }), 0, 0, 0);
+  return mesh(pot, leaves, new MeshLambertMaterial({ vertexColors: true, side: DoubleSide }), 0, 0, 0);
+}
+
+// Floating speech bubble beside the receptionist. It pops in when the camera
+// reaches reception, shows typing dots, then alternates between two greetings.
+function chatBubble(parent) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  const map = new CanvasTexture(canvas);
+  map.colorSpace = SRGBColorSpace;
+  map.anisotropy = 4;
+  const material = new SpriteMaterial({ map, transparent: true, depthWrite: false });
+  const sprite = new Sprite(material);
+  sprite.position.set(.36, 1.79, -2.3);
+  sprite.scale.set(.46, .23, 1);
+  sprite.visible = false;
+  parent.add(sprite);
+
+  const messages = ['Welcome to Mediora!', "We're here to help."];
+  let lastKey = '';
+
+  function roundedRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function draw(key, message, time) {
+    if (key === lastKey) return;
+    lastKey = key;
+    ctx.clearRect(0, 0, 512, 256);
+    // Bubble body with a soft drop shadow.
+    ctx.save();
+    ctx.shadowColor = 'rgba(18, 59, 74, .2)';
+    ctx.shadowBlur = 18;
+    ctx.shadowOffsetY = 8;
+    ctx.fillStyle = 'rgba(255, 255, 255, .96)';
+    roundedRect(18, 16, 476, 176, 44);
+    ctx.fill();
+    ctx.restore();
+    // Tail pointing down-left toward the receptionist.
+    ctx.fillStyle = 'rgba(255, 255, 255, .96)';
+    ctx.beginPath();
+    ctx.moveTo(100, 186);
+    ctx.lineTo(58, 238);
+    ctx.lineTo(162, 190);
+    ctx.closePath();
+    ctx.fill();
+    // Teal outline.
+    ctx.strokeStyle = '#9fd8d4';
+    ctx.lineWidth = 5;
+    roundedRect(18, 16, 476, 176, 44);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(100, 188);
+    ctx.lineTo(58, 238);
+    ctx.lineTo(162, 191);
+    ctx.stroke();
+
+    if (message) {
+      ctx.fillStyle = '#123b4a';
+      let size = 46;
+      ctx.font = `700 ${size}px Manrope, Arial, sans-serif`;
+      while (ctx.measureText(message).width > 420 && size > 24) {
+        size -= 2;
+        ctx.font = `700 ${size}px Manrope, Arial, sans-serif`;
+      }
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(message, 256, 104);
+    } else {
+      for (let i = 0; i < 3; i++) {
+        const bounce = Math.max(0, Math.sin(time * 7 - i * .9));
+        ctx.fillStyle = `rgba(0, 132, 127, ${.35 + .65 * bounce})`;
+        ctx.beginPath();
+        ctx.arc(212 + i * 44, 104 - bounce * 12, 12, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    map.needsUpdate = true;
+  }
+
+  let enteredAt = -1;
+  return (time, progress, inside) => {
+    const visible = inside > .05;
+    sprite.visible = visible;
+    if (!visible) {
+      enteredAt = -1;
+      return;
+    }
+    if (enteredAt < 0) enteredAt = time;
+    const age = time - enteredAt;
+    // Pop-in with a gentle overshoot.
+    const p = Math.min(1, age / .55);
+    const c1 = 1.70158, c3 = c1 + 1;
+    const pop = 1 + c3 * (p - 1) ** 3 + c1 * (p - 1) ** 2;
+    // Cycle: typing -> greeting 1 -> typing -> greeting 2.
+    const cycle = age % 7.4;
+    let message = null, key;
+    if (cycle < .7) {
+      key = 'typing0-' + Math.floor(time * 12);
+    } else if (cycle < 3.6) {
+      key = 'm0';
+      message = messages[0];
+    } else if (cycle < 4.3) {
+      key = 'typing1-' + Math.floor(time * 12);
+    } else {
+      key = 'm1';
+      message = messages[1];
+    }
+    draw(key, message, time);
+    sprite.position.y = 1.79 + Math.sin(time * 1.5) * .012;
+    sprite.scale.set(.46 * pop, .23 * pop, 1);
+    material.opacity = Math.min(1, inside) * Math.min(1, age / .3);
+  };
 }
 
 function workstation(desk) {
@@ -108,6 +228,7 @@ function counter(inside, wood) {
 }
 
 function backdrop(inside, wood) {
+  const plants = [];
   box(inside, '#a9a89f', 0, 1.56, -5.28, 11, 3.12, .14);
   surface(inside, stoneWall(), 0, 1.56, -4.94, 3.61, 3.12);
   for (const s of [-1, 1]) {
@@ -115,12 +236,13 @@ function backdrop(inside, wood) {
     box(inside, bronze, s * 1.815, 1.56, -4.949, .024, 3.12, .195);
     box(inside, strip, s * 1.84, 1.56, -4.978, .022, 3.12, .018);
     box(inside, graphite, s * 3.71, 1.56, -5.043, .1, 3.12, .166);
-    plant(inside, s * 1.29, -3.656, 1.114);
+    plants.push(plant(inside, s * 1.29, -3.656, 1.114));
   }
   // Standoff letters with a soft shadow on the limestone behind them.
   sign(inside, 'Mediora', '#877b685c', .206, 2.284, -4.923, 1.333, .328, 750);
   sign(inside, 'Mediora', '#174849', .196, 2.299, -4.889, 1.333, .328, 750);
   cross(inside, '#0b817d', -.658, 2.305, -4.89, .307, .064);
+  return plants;
 }
 
 export async function lobby(scene) {
@@ -133,7 +255,7 @@ export async function lobby(scene) {
     if (i > -4) box(inside, '#acafaa', 0, .002, -i - .5, 10, .002, .004);
   }
   box(inside, '#f3f0e8', 0, 3.24, -1.25, 11, .21, 8.2);
-  backdrop(inside, wood);
+  const plants = backdrop(inside, wood);
   for (const s of [-1, 1]) {
     box(inside, '#edece5', s * 4.992, 1.55, -1.25, .091, 3.1, 8.2);
     box(inside, strip, s * 1.904, 3.104, -1.09, .067, .032, 7.64);
@@ -161,6 +283,17 @@ export async function lobby(scene) {
     box(inside, porcelain, s * 2.973, 1.61, 2.796, .787, 3.211, .086);
   }
   counter(inside, wood);
+  const bubble = chatBubble(inside);
   await host;
   batch(inside);
+  return {
+    update(time, progress, insideAmount) {
+      for (let i = 0; i < plants.length; i++) {
+        const leaves = plants[i];
+        leaves.rotation.z = Math.sin(time * .8 + i * 1.9) * .022;
+        leaves.rotation.x = Math.cos(time * .62 + i * 1.3) * .018;
+      }
+      bubble(time, progress, insideAmount);
+    },
+  };
 }

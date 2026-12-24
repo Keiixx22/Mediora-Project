@@ -26,22 +26,6 @@
     <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-8 16-8 16 0"/></symbol>
     <symbol id="i-pulse" viewBox="0 0 32 22"><path d="M1 12h7l4-10 6 18 4-11 2 3h7"/></symbol>
   </svg>
-  @if (! $errors->register->any() && ! $errors->login->any() && ! request()->has('login'))
-    <div id="mediora-preloader" hidden aria-hidden="true">
-      Mediora
-    </div>
-    <script>
-      try {
-        if (!sessionStorage.getItem('mediora.splashSeen') && !location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          sessionStorage.setItem('mediora.splashSeen', '1');
-          const intro = document.getElementById('mediora-preloader');
-          intro.hidden = false;
-          setTimeout(() => intro.remove(), 900);
-        }
-      } catch {}
-    </script>
-  @endif
-
   <a class="skip-link" href="#directory">Skip to doctor booking</a>
   <header class="site-header">
     <div class="wrap topbar">
@@ -94,7 +78,10 @@
         <div class="wrap introduction">
           <div class="hero-copy">
             <p class="eyebrow"><svg class="icon" aria-hidden="true"><use href="#i-pulse"/></svg>Mediora Hospital</p>
-            <h1>Your care,<br><em>on your time.</em></h1>
+            <h1>
+              <span class="hero-line"><span class="hero-word">Your</span> <span class="hero-word">care,</span></span>
+              <span class="hero-line"><em><span class="hero-word">on</span> <span class="hero-word">your</span> <span class="hero-word">time.</span></em></span>
+            </h1>
             <p class="intro-text">Book an appointment with your doctor and track your place in the queue in real time.</p>
             <div class="actions">
               <a href="#directory" class="action primary"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>Book appointment</a>
@@ -186,7 +173,7 @@
         <div class="journey-heading">
           <p class="eyebrow">Your visit</p>
           <h2>How it works</h2>
-          <svg viewBox="0 0 350 92" class="heartbeat" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg viewBox="0 0 350 92" class="heartbeat" data-parallax=".075" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path id="pulse-path" d="M2 48H54L64 39L75 48H104L119 61L139 4L161 88L183 31L199 48H237C254 48 256 32 274 32S295 48 316 48H348"/>
             <use href="#pulse-path" class="pulse-trace"/>
           </svg>
@@ -204,7 +191,7 @@
   </main>
   <footer class="site-footer">
     <div class="wrap">
-      <a class="brand" href="#hero">Mediora</a>
+      <a class="brand" href="#hero" data-parallax=".045">Mediora</a>
       <div class="contact">@include('pages.partials.contact-info', ['variant' => 'landing'])</div>
       <a class="text-link" href="#hero">Back to top <svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></a>
     </div>

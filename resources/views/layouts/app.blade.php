@@ -9,6 +9,8 @@
 @stack('head')
 </head>
 <body {!! $__env->yieldContent('body_attributes') !!}>
+@include('pages.partials.preloader')
+@include('pages.partials.ambient')
 @yield('content')
 @stack('scripts')
 </body>

@@ -8,6 +8,8 @@
     @include('layouts.theme')
 </head>
 <body class="panel" data-page="{{ request()->route()->getName() }}">
+@include('pages.partials.preloader')
+@include('pages.partials.ambient')
 @php($role = auth()->user()?->role)
 <header class="portal-header">
     <div class="portal-bar">

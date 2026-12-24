@@ -1,4 +1,4 @@
-import { ExtrudeGeometry, Shape, Vector2 } from 'three';
+import { DoubleSide, ExtrudeGeometry, Mesh, MeshBasicMaterial, RingGeometry, Shape, Vector2 } from 'three';
 import { aqua, mesh, batch, box, cross, cylinder, group, ink, oval, shade, sign, surface, teal, unlit, white } from './model.js';
 import { bronze, metal, pavement } from './finishes.js';
 import { shrub, trees } from './landscape.js';
@@ -58,6 +58,7 @@ function coolingUnit(roof, x, z) {
 }
 
 function towers(root, glass) {
+  const sway = [], lights = [];
   const roof = wing(root, -1.55, -1.56, 9.7, 7.7, 4, 2.03, glass);
   cross(roof, teal, -3, -1, 3.99, 1.42, .19);
   sign(roof, 'MEDIORA', '#afbec0', 1.083, -1.067, 3.867, 5.18, 1, 700);
@@ -77,6 +78,17 @@ function towers(root, glass) {
   cylinder(roof, '#446f6b', -.94, .28, .09, 2.28, .03, 2.28, 64);
   for (const dx of [-.76, .76]) box(roof, white, -.94 + dx, .305, .09, .354, .025, 2.61);
   box(roof, white, -.94, .31, .09, 1.55, .025, .352);
+  // Slow outward pulse ring on the helipad.
+  const ringMaterial = new MeshBasicMaterial({ color: '#5fe3d6', transparent: true, opacity: 0, side: DoubleSide, depthWrite: false });
+  const ring = new Mesh(new RingGeometry(2.5, 2.72, 64), ringMaterial);
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.set(-.94, .352, .09);
+  roof.add(ring);
+  lights.push(time => {
+    const p = (time % 2.8) / 2.8;
+    ring.scale.setScalar(1 + .45 * p);
+    ringMaterial.opacity = .55 * (1 - p) * (1 - p);
+  });
   for (const z of [-2.18, -.87]) coolingUnit(roof, 3.1, z);
   for (let i = 0; i < 16; i++) {
     const angle = Math.PI * i / 8;
@@ -86,6 +98,14 @@ function towers(root, glass) {
   }
   cylinder(roof, white, 3.7, 1.2, 2.35, .047, 2.4);
   oval(roof, '#ff6c4c', 3.7, 2.41, 2.35, .105);
+  // Pulsing aviation beacon on the roof mast.
+  const beaconMaterial = new MeshBasicMaterial({ color: '#ff7a55', transparent: true, opacity: .5 });
+  const beacon = oval(roof, beaconMaterial, 3.7, 2.41, 2.35, .19);
+  lights.push(time => {
+    const b = Math.max(0, Math.sin(time * 2.2));
+    beaconMaterial.opacity = .08 + .62 * b * b * b;
+    beacon.scale.setScalar(.82 + .3 * b);
+  });
 
   const right = wing(root, 6.01, -.58, 5.68, 8.55, 2, .69, glass);
   const left = wing(root, -7.38, -1.88, 3.64, 6.9, 2, .66, glass);
@@ -100,7 +120,7 @@ function towers(root, glass) {
   box(right, white, 0, .18, 2.37, 4.14, .32, 1.04, .09);
   box(right, '#61ac8c', 0, .343, 2.37, 3.95, .035, .88);
   for (let i = -3; i <= 3; i++) {
-    shrub(right, i * .53, .46, 2.38, i % 2 ? .367 : .432, i + 3);
+    sway.push({ node: shrub(right, i * .53, .46, 2.38, i % 2 ? .367 : .432, i + 3), phase: i * .9, amount: .05 });
   }
   for (const x of [-2.03, 2.03]) {
     box(right, trim, x, .255, 1.35, .093, .50, .089);
@@ -123,6 +143,7 @@ function towers(root, glass) {
       box(level, dark, side * 2.57, 1.61, -j - .71, .08, 2.59, .9);
     }
   }
+  return { sway, lights };
 }
 
 function portico(root, scene, windowGlass) {
@@ -182,6 +203,11 @@ function ambulance(root) {
   box(van, '#4b5359', -.904, 2.273, 0, .289, .077, 1.441, .03);
   box(van, lens, -.904, 2.359, 0, .261, .134, 1.438, .057);
   box(van, white, -.904, 2.36, 0, .269, .136, .517, .036);
+  // Alternating emergency lamps on the roof light bar.
+  const flashRed = new MeshBasicMaterial({ color: '#ff4b3a', transparent: true, opacity: .2 });
+  const flashBlue = new MeshBasicMaterial({ color: '#2f9dff', transparent: true, opacity: .2 });
+  oval(van, flashRed, -.904, 2.452, .43, .085, .075, .29);
+  oval(van, flashBlue, -.904, 2.452, -.43, .085, .075, .29);
   box(van, white, 1.014, 2.291, 0, 1.038, .166, .837, .075);
   for (let i = -3; i <= 3; i++) box(van, trim, 1.01 + i * .094, 2.375, 0, .031, .008, .623);
   for (const side of [-1, 1]) {
@@ -212,28 +238,37 @@ function ambulance(root) {
       }
     }
   }
+  return time => {
+    const a = Math.max(0, Math.sin(time * 5.2));
+    const b = Math.max(0, Math.sin(time * 5.2 + Math.PI));
+    flashRed.opacity = .15 + .85 * a * a * a;
+    flashBlue.opacity = .15 + .85 * b * b * b;
+  };
 }
 
 function gardens(root) {
   box(root, '#b7dadd', 0, -.58, 0, 22.1, .5, 17.86, .08);
   box(root, '#eaf6f6', 0, -.3, 0, 22.25, .51, 18, .066);
   box(root, '#dae9e9', 0, -.063, 0, 21.86, .12, 17.54, .017);
-  surface(root, pavement(false), 0, 0, 6.97, 21.86, 3.31).rotation.x = -Math.PI / 2;
-  for (const z of [5.423, 8.542]) box(root, '#efddd0', 0, .003, z, 21.84, .004, .036);
-  for (let i = -4; i <= 4; i++) box(root, '#9baeb3', i * .82, -.001, 4.067, .009, .003, 2.49);
+  // Keep the road surface and its markings clearly separated from the ground
+  // slab and from each other; millimetre gaps z-fight and flicker as the camera drifts.
+  surface(root, pavement(false), 0, .02, 6.97, 21.86, 3.31).rotation.x = -Math.PI / 2;
+  for (const z of [5.423, 8.542]) box(root, '#efddd0', 0, .05, z, 21.84, .004, .036);
+  for (let i = -4; i <= 4; i++) box(root, '#9baeb3', i * .82, .012, 4.067, .009, .003, 2.49);
   for (let i = -6; i <= 6; i++) {
-    if (Math.abs(i) >= 2) box(root, white, i * 1.63, .002, 7.19, .86, .006, .078);
+    if (Math.abs(i) >= 2) box(root, white, i * 1.63, .05, 7.19, .86, .006, .078);
   }
-  for (let i = 0; i < 7; i++) box(root, white, 0, .003, 5.66 + i * .44, 2.72, .006, .24);
+  for (let i = 0; i < 7; i++) box(root, white, 0, .05, 5.66 + i * .44, 2.72, .006, .24);
   for (const [x, z, w, d] of [[-7.22, 3.29, 6.74, 2.91], [7.27, 4.54, 6.3, 1.13], [-9.84, -2.66, 1.46, 9.95], [9.73, -1.78, 1.69, 11.94], [0, -6.99, 20.82, 2.44]]) {
     box(root, white, x, .071, z, w, .19, d, .09);
     box(root, '#709456', x, .173, z, w - .18, .09, d - .19, .044);
   }
-  trees(root);
+  const sway = trees(root);
   for (let i = 0; i < 35; i++) {
     const right = i > 17;
     const radius = .26 + (i % 3) * .071;
-    shrub(root, right ? 4.65 + (i - 18) * .29 : -9.83 + i * .301, .333, right ? 4.67 : 4.013, radius, i);
+    const leaves = shrub(root, right ? 4.65 + (i - 18) * .29 : -9.83 + i * .301, .333, right ? 4.67 : 4.013, radius, i);
+    sway.push({ node: leaves, phase: i * .77, amount: .055 });
   }
   for (const x of [-6.07, 7.86]) {
     cylinder(root, ink, x, 1.51, 4.94, .052, 3.02);
@@ -244,15 +279,24 @@ function gardens(root) {
     cylinder(root, ink, x, .39, 5.39, .09, .78);
     cylinder(root, aqua, x, .67, 5.39, .095, .111);
   }
-  shade(root, 0, .002, 2.27, 18.6, 6.24, .42);
-  ambulance(root);
+  shade(root, 0, .012, 2.27, 18.6, 6.24, .42);
+  return { sway, ambulance: ambulance(root) };
 }
 
 export function exterior(scene, glass) {
   const outside = group(scene);
-  gardens(outside);
-  towers(outside, glass.curtain);
+  const { sway, ambulance } = gardens(outside);
+  const { sway: roofSway, lights } = towers(outside, glass.curtain);
   const doors = portico(outside, scene, glass.door);
+  const swaying = sway.concat(roofSway);
   batch(outside);
-  return { outside, doors };
+  function animate(time) {
+    for (const { node, phase, amount } of swaying) {
+      node.rotation.z = Math.sin(time * .85 + phase) * amount;
+      node.rotation.x = Math.cos(time * .68 + phase * 1.27) * amount * .6;
+    }
+    for (const light of lights) light(time);
+    ambulance(time);
+  }
+  return { outside, doors, animate };
 }
