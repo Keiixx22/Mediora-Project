@@ -216,7 +216,9 @@ html:has(.auth-window[open]) { overflow: hidden; }
   .user-actions { gap: 12px; }
   .hero-copy .action { padding-inline: 17px; font-size: 14px; gap: 8px; }
   .hero-copy .actions { gap: 10px; }
-  .site-footer .wrap { flex-wrap: wrap; }
+  .site-footer .wrap { flex-wrap: wrap; gap: 20px 12px; }
+  .site-footer .brand, .site-footer .text-link { flex: none; }
+  .site-footer .contact { width: 100%; order: 2; }
 }
 @media (max-width: 1000px) {
   .landing { --header: 72px; }
@@ -238,7 +240,6 @@ html:has(.auth-window[open]) { overflow: hidden; }
   .steps { gap: 22px; }
   .search { max-width: 50%; }
   .site-footer .wrap { justify-content: flex-start; }
-  .contact { width: 100%; order: 2; }
   .site-footer .text-link { margin-left: auto; }
 }
 @media (max-width: 760px), (max-aspect-ratio: 1/1) {

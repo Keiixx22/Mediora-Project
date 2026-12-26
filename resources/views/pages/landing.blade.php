@@ -191,7 +191,7 @@
   </main>
   <footer class="site-footer">
     <div class="wrap">
-      <a class="brand" href="#hero" data-parallax=".045">Mediora</a>
+      <a class="brand" href="#hero">Mediora</a>
       <div class="contact">@include('pages.partials.contact-info', ['variant' => 'landing'])</div>
       <a class="text-link" href="#hero">Back to top <svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></a>
     </div>

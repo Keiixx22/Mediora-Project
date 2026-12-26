@@ -1,22 +1,13 @@
 import {
-  BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute, MeshBasicMaterial,
-  MeshLambertMaterial, SRGBColorSpace, Sprite, SpriteMaterial, TextureLoader,
+  BufferGeometry, CanvasTexture, Color, DoubleSide, Float32BufferAttribute,
+  MeshLambertMaterial, SRGBColorSpace, Sprite, SpriteMaterial,
 } from 'three';
 import { batch, box, cross, cylinder, group, mesh, rod, shade, sign, surface, unlit } from './model.js';
 import { bronze, metal, oak, pavement, randomSequence, stoneWall } from './finishes.js';
+import { greeting, receptionist } from './receptionist.js';
 
 const graphite = '#223138', porcelain = '#f5f1e9';
 const strip = unlit('#fff2ce');
-
-// The camera is on the entrance axis before it reaches the desk. Use a fixed
-// architectural cutout at human scale, behind the countertop, with no billboard
-// rotation or synthetic facial movement.
-async function receptionist(inside) {
-  const map = await new TextureLoader().loadAsync(new URL('../images/mediora-host.webp', import.meta.url).href);
-  map.colorSpace = SRGBColorSpace;
-  const material = new MeshBasicMaterial({ map, transparent: true, alphaTest: .1 });
-  surface(inside, material, 0, 1.342, -2.44, .769, .754);
-}
 
 // Arched, folded leaves grow out of the pot. Their lighter central ribs catch
 // the indirect light from the entrance.
@@ -146,7 +137,7 @@ function chatBubble(parent) {
   }
 
   let enteredAt = -1;
-  return (time, progress, inside) => {
+  return (time, progress, inside, mobile) => {
     const visible = inside > .05;
     sprite.visible = visible;
     if (!visible) {
@@ -174,7 +165,8 @@ function chatBubble(parent) {
       message = messages[1];
     }
     draw(key, message, time);
-    sprite.position.y = 1.79 + Math.sin(time * 1.5) * .012;
+    sprite.position.x = mobile ? 0 : .36;
+    sprite.position.y = (mobile ? 1.85 : 1.79) + Math.sin(time * 1.5) * .012;
     sprite.scale.set(.46 * pop, .23 * pop, 1);
     material.opacity = Math.min(1, inside) * Math.min(1, age / .3);
   };
@@ -284,16 +276,17 @@ export async function lobby(scene) {
   }
   counter(inside, wood);
   const bubble = chatBubble(inside);
-  await host;
+  const greet = greeting(await host);
   batch(inside);
   return {
-    update(time, progress, insideAmount) {
+    update(time, progress, insideAmount, mobile) {
       for (let i = 0; i < plants.length; i++) {
         const leaves = plants[i];
         leaves.rotation.z = Math.sin(time * .8 + i * 1.9) * .022;
         leaves.rotation.x = Math.cos(time * .62 + i * 1.3) * .018;
       }
-      bubble(time, progress, insideAmount);
+      greet(time, progress);
+      bubble(time, progress, insideAmount, mobile);
     },
   };
 }

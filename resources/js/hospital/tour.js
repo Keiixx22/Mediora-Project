@@ -60,8 +60,7 @@ export async function hospital(canvas, context) {
     const startFov = MathUtils.radToDeg(2 * Math.atan(height / 108));
     camera.fov = lerp(lerp(startFov, mobile ? 65 : 43, aim), mobile ? Math.max(56, MathUtils.radToDeg(2 * Math.atan(.249 / camera.aspect))) : 38, walk);
     const z = -.09 + 43.54 * (1 - t) ** 2 * (1 + .58 * t);
-    // Gentle idle drift outdoors only; once inside reception the camera stays still
-    // so the potted plants are the only moving elements there.
+    // Keep the camera steady for the receptionist's greeting.
     const drift = 1 - inside;
     const driftX = Math.sin(time * .43 + .6) * .05 * drift;
     const driftY = Math.sin(time * .58) * .055 * drift;
@@ -81,7 +80,7 @@ export async function hospital(canvas, context) {
     outside.visible = z > 2.53 || renderer.shadowMap.needsUpdate;
     sky.color.lerpColors(outdoor, indoor, inside);
     lamp.intensity = lerp(.18, 1.76, inside);
-    for (const update of animators) update(time, progress, inside);
+    for (const update of animators) update(time, progress, inside, mobile);
     renderer.render(scene, camera);
   }
   return { resize, render };
